@@ -1,0 +1,14 @@
+[[rules]]
+id = "R-CORE-UNCHECKED-STONE-TASK"
+level = "enforce"
+operator = "forbid_ast"
+
+[rules.select]
+phases = ["stone", "lattice"]
+
+[rules.params]
+unchecked_tasks = true
+
+[rules.remediation]
+why = "Crystallized stone/lattice contracts must not keep open task checkboxes."
+hint = "Complete the task item or move open work to a kind: issue node."
