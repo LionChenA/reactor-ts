@@ -1,0 +1,94 @@
+# GLOSSARY · `reactor-core` 核心领域模型与术语表
+
+> 产出于 Wayfinder 决策票 [核心领域模型与术语表](../.wayfinder/tickets/WF-03-core-domain-model-and-glossary.md)。
+> 本术语表仅定义极简微内核底板所需的共享词汇；规范契约见 [S-01 · `@reactor/core` 极简微内核架构规格](./specs/S-01-reactor-core-microkernel.md)，范式与兼容性长期调研见 [R-01](./research/R-01-cordis-v4-bun-compatibility.md) 与 [R-02](./research/R-02-plugin-driven-microkernel-paradigm.md)。
+
+## 1. 架构分层与双图正交
+
+| 术语 | 定义 | 严格边界（禁止混用） |
+| :--- | :--- | :--- |
+| **Plugin Graph（插件/服务依赖图）** | 由底层 `cordis@4.0.0-rc.14` 管理的运行期依赖图，节点是功能插件 / `Service`，边是 `provide` / `inject` 声明式依赖。 | 规模通常为个位至十位数；**严禁**将仓库里的 `.md` 文档或代码文件注册为 Cordis Fiber。 |
+| **Data Graph（文档-状态双映射图）** | 表示仓库中 `.md` 文档之间及 `.md` 与代码/配置文件之间关系的纯数据图，节点是 `Node`，边是 `Edge`。 | 由上层图服务插件（如 `GraphService`）基于核心纯类型在内存中计算与查询，不直接进入内核宿主。 |
+| **Core Façade（安全薄门面）** | 围绕精确锁定版 `cordis@4.0.0-rc.14` 编写的极薄包装层（不魔改 Cordis 源码），负责 `definePlugin` 契约收敛、启动后全员 `ACTIVE` 断言与隔离 `cordis` 私有 API。 | 零 I/O、零业务规则、零退出码硬编码；所有插件只允许 `import` 本门面，禁止直接 `import "cordis"`，以保留可替换性。 |
+| **Service Plugin（标准服务插件）** | 挂在 Core Façade 上的平等行为单元，通过 `inject` 声明依赖、通过 `provide` 暴露服务、通过可逆 `effect` 登记卸载清理。 | **万物皆插件**：包括图索引、指纹账本、显式白名单、Git 源、Markdown 链接提取、语义 Linter、退出码策略与渲染器在内，均无内核特权。 |
+| **Isolate Scope（隔离域）** | 借由 Cordis `isolate` 机制建立的服务实例隔离边界，允许同一进程内并存多套互不干扰的插件配置（例如消融对照或局部规则测试）。 | 只隔离插件服务实例，不制造磁盘上的代码副本沙箱。 |
+| **Input Adapter & Snapshot（输入适配与不可变快照）** | 挂接于 `ctx.input` 的独立输入插件，负责将现实世界（FS、Git worktree/staged/rev 或内存测试夹具）物化为只读不可变 `Snapshot`（含唯一合法惰性正文读口 `readContent(uri)`）及可选演化基线 `base` / 变更史 `history`，打包为 Core 通用输入 `RunInput`。 | 位于核心只读管道**之外**，彻底消除多源 `collect` 撞车并禁止下游插件绕过快照偷读磁盘；Git Hooks 触发器归最外层外壳，不属于 Input Adapter。 |
+| **RunResult（Core 通用输出）** | Core 三阶段纯只读管道（`filter → extract → analyze`）的唯一通用输出对象，封装 `{ nodes, edges, diagnostics, meta? }`。 | 零字符串排版、零退出码绑定；测试与上游程序直接消费，人类/Agent 视图由独立 `Renderer` 插件适配。 |
+| **Renderer Adapter（渲染适配插件）** | 按格式名注册到 `ctx.renderer` 的独立呈现插件，消费 `RunResult` 并返回字符串（如 `human`、`agent`/`toon`、`json`）。 | 挂在只读管道**之外**，避免把终端排版强绑进核心数据流。 |
+
+## 2. 四项不可再减的纯数据原语（Core Shared Vocabulary）
+
+仅当**至少两个独立插件必须借助该类型互通**时，该类型才进入 `reactor-core` 底板。以下四项为纯 TypeScript 数据契约（零运行时逻辑、零领域假设）：
+
+```ts
+export interface Node {
+  uri: string;                     // 仓内规范化相对路径或对象标识
+  kind: "doc" | "state";           // doc = Markdown 文档；state = 只读代码/配置/其他文件
+  digest: string;                  // 内容指纹（由数据源插件计算）
+  content?: string;                // 可选原文（按需加载）
+  meta?: Record<string, unknown>;  // 插件自由扩展元数据，内核不解读
+}
+
+export interface Location {
+  uri: string;                     // 所属 Node 的 uri
+  anchor?: string;                 // 可选章节/符号锚点（如 heading slug 或 symbol）
+  lineStart?: number;              // 可选 1-based 起始行
+  lineEnd?: number;                // 可选 1-based 结束行
+}
+
+export interface Edge {
+  from: Location;                  // 单向出边起点（文件内只声明出边，禁手写反链）
+  to: Location;                    // 目标位置
+  kind: "doc-doc" | "doc-state";   // 文档间映射 或 文档→状态映射
+  rel: string;                     // 完全开放的关系名（如 depends_on / mentions / anchors）
+  meta?: Record<string, unknown>;
+}
+
+export interface Diagnostic {
+  code: string;                    // 机器可读诊断码（命名空间由插件自定）
+  level: "info" | "warn" | "error";// 客观严重度提示，不直接等同进程退出码
+  at: Location;                    // 触发位置
+  related?: Location[];            // 可选关联位置（如变动上游或疑似重复句）
+  message: string;                 // 人类/Agent 可读说明
+  hint?: string;                   // 可选单步可行动建议
+}
+
+export interface Snapshot {
+  readonly nodes: readonly Node[];
+  readContent(uri: string): Promise<string | undefined>;
+  readonly meta?: Readonly<Record<string, unknown>>;
+}
+
+export interface ChangeSet {
+  readonly rev: string;
+  readonly touchedUris: readonly string[];
+}
+
+export interface RunInput {
+  readonly snapshot: Snapshot;
+  readonly base?: Snapshot;
+  readonly history?: readonly ChangeSet[];
+}
+
+export interface RunResult {
+  readonly nodes: readonly Node[];
+  readonly edges: readonly Edge[];
+  readonly diagnostics: readonly Diagnostic[];
+  readonly meta?: Readonly<Record<string, unknown>>;
+}
+```
+
+## 3. 明确排除在底板之外的概念（全部归属插件）
+
+以下能力均**不得**写进 `reactor-core` 类型或门面逻辑，统一由后续插件通过上述四原语协作完成：
+
+- **图查询与拓扑算子**（反向依赖查询、环检测、影响闭包）：归属图服务插件；哪些 `Edge.rel` 要求无环（因果依赖 vs 自由提及）完全由插件配置决定。
+- **双视图指纹账本与过期判定**（`committed` vs `target` 指纹持久化、`ack`、过期 `stale` 诊断）：归属账本插件，仅消费 `Node.digest` 与 `Edge` 并产出 `Diagnostic`。
+- **准入过滤**（如当前阶段强制执行的显式白名单过滤、未来面向普通 `.md` 的建链推荐）：底板面向全部 `kind: "doc"` 节点，过滤与推荐均归属插件。
+- **门禁与退出码策略**：底板践行「只宣称并履行提醒义务」，仅传递 `Diagnostic`；由 CLI 壳层或策略插件决定哪些 `Diagnostic` 返回非零退出码。
+- **语义 Linter / NLP 探头、数据源（Git/FS）、双模渲染与高阶方法论**（四相本体、规则算子、SQLite、形式化验证等）：全部外置为插件。
+
+## 4. 与前提草案（`docs/premises/P-01..P-06`）的衔接说明
+
+- `docs/premises/P-01..P-06` 当前仍刻意保持 `phase: exploring` 与显式 `[?...]` 空洞，等待人类逐条审定，本术语表不越权将其升级为 `stone`。
+- 备注供审定 `P-06` 时参考：随着“原版 Cordis + 薄门面 + 万物皆插件”拍板，`[?P06-EXIT-POLICY]` 已在架构层自然收口——底板零退出码逻辑，退出码策略 100% 归属 CLI/策略插件。

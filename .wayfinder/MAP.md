@@ -10,7 +10,7 @@ created: 2026-11-27
 
 ## Destination
 
-产出一份可直接开工的《`reactor-core` 极简微内核与 `reactor-cw` 切片架构规格》（包含核心术语表、Cordis 能力边界与裁剪/魔改方案、全量插件分层目录，以及 `reactor-cw` 早期路标的最小插件配置与协作边界），不在此地图中编写业务源码。
+产出一份可直接开工的《基于 Cordis 思想的极简 `reactor-core` 微内核架构规格》（包含内核职责边界、核心术语表与最小原语、Cordis 裁剪/自研方案及插件挂载契约），不在此地图中编写业务源码，也不提前展开具体功能插件的设计。
 
 ## Notes
 
@@ -28,12 +28,19 @@ created: 2026-11-27
 
 <!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
 
+- [Cordis v4 能力边界与 Bun 兼容性调研](./tickets/WF-01-cordis-v4-bun-compatibility.md)：`cordis@4.0.0-rc.14` 核心零 `node:*` 依赖且 Bun `1.4.2`（含单二进制编译）全绿（冷启动 `+3.3ms`），但存在三处异步 Fiber 锋利边缘；`@cordisjs/loader@1.0.0-rc.11` 与服务端 HMR 结构性不兼容 Bun 且无状态 CLI 不需要；已持久化为长期参考 [R-01](../docs/research/R-01-cordis-v4-bun-compatibility.md)（完整探针日志留存于 `research/cordis-v4-bun-compat` 分支 `9f9bea0d`）。
+- [TS/Bun 对接 Late Chunking NLP 探头的可行性调研](./tickets/WF-02-ts-bun-late-chunking-nlp-probe.md)：慢轨 Late Chunking 探头主推 Python stdio NDJSON JSON-RPC 边车（RTT p50 `14µs`、spawn `26.3ms`、缺依赖静默 advisory `exit 0`）；纯 TS ONNX 路径实测机制可行（需外接 `tokenizers@0.23.2` 取 offsets）但因模型体积留作升级后端；标准 OAI embedding 端点规范上无法做真 token-level Late Chunking；详报存于 `research/ts-bun-late-chunking-nlp` 分支（`521c543f`）。
+- [核心领域模型与术语表](./tickets/WF-03-core-domain-model-and-glossary.md)：采用路线 3「原版 pin 死 `cordis@4.0.0-rc.14` + 安全薄门面 + 全插件驱动（图/账本/白名单/策略均作标准插件）」；底板仅保留 4 项纯类型原语（`Node`、`Location`、开放 `rel: string` 的 `Edge`、`Diagnostic`），严格分离 `Plugin Graph` 与 `Data Graph`；范式指南已持久化为 [R-02](../docs/research/R-02-plugin-driven-microkernel-paradigm.md)，内核架构规格已持久化为 [S-01](../docs/specs/S-01-reactor-core-microkernel.md)（术语速查见 [GLOSSARY.md](../docs/GLOSSARY.md)）。
+- [极简微内核 Cordis 魔改与裁剪方案](./tickets/WF-04-minimal-microkernel-cordis-tailoring.md)：收口 [S-01](../docs/specs/S-01-reactor-core-microkernel.md) 全部接口契约——统一函数式 `definePlugin` + `ctx.provide`/`ctx.effect`（`ReactorService` 延后）；输入/输出彻底对称（外置不可变 `Snapshot` Input Adapter 产出通用 `RunInput` ⇄ 3 阶段纯只读管道 `filter → extract → analyze` ⇄ 通用 `RunResult` + 外置 `Renderer` 适配插件，显式磁盘写操作外置）；`boot()`、`load()`、前 2 阶段与 `render()` Fail-Fast，`analyze` 阶段按插件隔离转为 `Diagnostic`。至此本图全部内核架构决策票已闭环，规格已可直接开工。
+
 ## Not yet specified
 
-- **ISA407 Minimal Benchmark 与实验分工细项**：1–2 个高信噪比案例选仓、受控演化驱动细节（`Doc ↔ State` 与 `Doc ↔ Doc` 2×2 消融口径）及 4 份个人 6 页 ACL 报告细化分工——需待全量插件切分与 TS/NLP 协作边界收敛后再毕业为明确子票。
-- **`docs/premises/P-01..P-06` 逐条审定与去粗取精**：当前 6 份前提草案保留了 7 个 `[?...]` 空洞并维持 `phase: exploring`，需结合前沿决策推进由人类逐条复核并剔除任何隐性过度 claim 或过早设计，再决定何时收敛为 `stone`。
+- **`docs/premises/P-01..P-06` 逐条审定与去粗取精**：当前 6 份前提草案保留了 7 个 `[?...]` 空洞并维持 `phase: exploring`，需结合内核设计推进由人类逐条复核并剔除任何隐性过度 claim 或过早设计，再决定何时收敛为 `stone`。
 
 ## Out of scope
 
-- **业务源码实现**：遵循 Wayfinder「Plan, don't do」原则，本图只收敛到可直接开工的架构与插件规格，不写业务实现代码。
-- **考后远期重型插件的详细设计**：`Bend 2` 形式化验证插件、V1.2 四相本体与 7 大声明式规则算子插件、完整 Obsidian 编辑器插件 UI、跨仓 `@peer` 联邦协同，均划出本图范围（留待极简核心闭环落地后再另起独立地图）。
+- **业务源码实现**：遵循 Wayfinder「Plan, don't do」原则，本图只收敛到可直接开工的极简内核架构规格，不写业务实现代码。
+- **所有具体功能插件的设计与切分（排入后续插件待办池，待极简内核定稿后再另起地图逐个讨论）**：
+  - [全量插件目录与 CW 切片切分](./tickets/WF-05-plugin-catalog-and-cw-slice.md)（已移出本图范围关闭：含 Git 源、显式白名单过滤、`Doc ↔ State` 锚定、`Doc ↔ Doc` 双链、普通 `.md` 建链推荐、门禁退出策略、人机渲染、外置账本、ISA407 CW 切片插件组合等）。
+  - [TS 内核对接 NLP 探头与 HCI 队友协作边界](./tickets/WF-06-ts-nlp-probe-and-team-boundary.md)（已移出本图范围关闭：含慢轨 Late Chunking 语义 Linter 边车插件与课程评测分工，已有 `research/ts-bun-late-chunking-nlp` 调研资产留存备查）。
+  - 远期重型扩展插件：V1.2 四相本体与 7 大规则算子、SQLite 视图、Bend 2 形式化验证、完整 Obsidian 插件 UI、跨仓 `@peer` 联邦协同。

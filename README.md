@@ -11,6 +11,9 @@ TypeScript 重建的极简可插拔 Markdown 双映射核心（`reactor-core`）
 
 ## 目录约定
 
-- `docs/premises/`：受全局 V1.2 `git-reactor` 治理的前提草案（`reactor: true`，当前均为 `phase: exploring`，待逐条审定）。
+- `docs/premises/`：受全局 V1.2 `git-reactor` 治理的前提草案（`P-01..P-06`，`reactor: true`，当前均为 `phase: exploring`，待逐条审定）。
+- `docs/research/`：受治理的长期技术参考调研（`R-01` Cordis v4 能力边界与 Bun 兼容性、`R-02` 插件驱动微内核范式与 Core/Plugin 设计指南；另已搁置的慢轨 NLP 调研留存于本地分支 `research/ts-bun-late-chunking-nlp`）。
+- `docs/specs/`：受治理的规范文档（`S-01` `@reactor/core` 极简微内核架构规格，接口空洞已全部收口，因上游前提待审暂保持 `phase: exploring`）。
+- `docs/GLOSSARY.md`：极简核心领域模型与术语速查表（无 `reactor: true`，与 `S-01` 保持同步）。
 - `.wayfinder/`：Wayfinder 决策地图与决策子票（本地 Markdown 追踪器，不写 `reactor: true`，与 `docs/` 治理图保持正交）。
 - `reactor.toml` & `.reactor/rules/`：本仓 V1.2 文档治理配置。
