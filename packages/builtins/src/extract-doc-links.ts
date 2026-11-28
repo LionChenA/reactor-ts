@@ -18,7 +18,7 @@ interface FrontmatterBlock {
   readonly bodyLine: number;
 }
 
-function readFrontmatter(content: string): FrontmatterBlock | null {
+export function readFrontmatter(content: string): FrontmatterBlock | null {
   if (!content.startsWith("---")) return null;
   const end = content.indexOf("\n---", 3);
   if (end < 0) return null;

@@ -2,6 +2,7 @@ import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import { definePlugin } from "@reactor/core";
 import type { ChangeSet, Node, RunInput, Snapshot } from "@reactor/core";
+import { isDocUri } from "./doc-extensions";
 import { inputError, readBlobsBatch, runGit } from "./git-plumbing";
 
 export type GitTarget = "worktree" | "staged" | { readonly rev: string };
@@ -12,10 +13,11 @@ export interface GitInputConfig {
   readonly base?: GitTarget;
   readonly includeState?: boolean;
   readonly ignoreDirs?: readonly string[];
+  readonly docExtensions?: readonly string[];
   readonly historyLimit?: number;
 }
 
-const DEFAULT_IGNORE_DIRS: readonly string[] = ["archive", ".wayfinder", ".reactor", ".omo"];
+const DEFAULT_IGNORE_DIRS: readonly string[] = ["archive", ".wayfinder", ".omo"];
 const COMMIT_MARKER = "__REACTOR_COMMIT__";
 
 export function gitBlobDigest(bytes: Uint8Array): string {
@@ -66,20 +68,20 @@ function parseLsFiles(text: string): Map<string, string> {
   return oidByUri;
 }
 
-function selectNodes(oidByUri: ReadonlyMap<string, string>, includeState: boolean): readonly Node[] {
+function selectNodes(oidByUri: ReadonlyMap<string, string>, includeState: boolean, docExtensions: readonly string[] | undefined): readonly Node[] {
   const nodes: Node[] = [];
   for (const [uri, digest] of [...oidByUri].sort(byUriAsc)) {
-    const isDoc = uri.endsWith(".md");
+    const isDoc = isDocUri(uri, docExtensions);
     if (!isDoc && !includeState) continue;
     nodes.push({ uri, kind: isDoc ? "doc" : "state", digest });
   }
   return nodes;
 }
 
-function makeOidSnapshot(rootDir: string, oidByUri: ReadonlyMap<string, string>, includeState: boolean, ignore: ReadonlySet<string>, meta: Readonly<Record<string, unknown>>): Snapshot {
+function makeOidSnapshot(rootDir: string, oidByUri: ReadonlyMap<string, string>, includeState: boolean, docExtensions: readonly string[] | undefined, ignore: ReadonlySet<string>, meta: Readonly<Record<string, unknown>>): Snapshot {
   const kept = new Map([...oidByUri].filter(([uri]) => !isIgnored(uri, ignore)));
   const cache = new Map<string, string>();
-  const docOids = [...new Set([...kept].filter(([uri]) => uri.endsWith(".md")).map(([, oid]) => oid))];
+  const docOids = [...new Set([...kept].filter(([uri]) => isDocUri(uri, docExtensions)).map(([, oid]) => oid))];
   // ponytail: doc blobs load through ONE lazy `cat-file --batch` memoized as a promise (52 serial
   // spawns cost 1.78s on the demo corpus); --up-to snapshot never reads content, so zero I/O.
   let docsLoading: Promise<void> | undefined;
@@ -92,11 +94,11 @@ function makeOidSnapshot(rootDir: string, oidByUri: ReadonlyMap<string, string>,
     return docsLoading;
   };
   return {
-    nodes: selectNodes(kept, includeState),
+    nodes: selectNodes(kept, includeState, docExtensions),
     readContent: async (uri) => {
       const oid = kept.get(uri);
       if (oid === undefined) return undefined;
-      if (uri.endsWith(".md")) {
+      if (isDocUri(uri, docExtensions)) {
         await loadDocs();
         return cache.get(oid);
       }
@@ -122,7 +124,7 @@ async function readWorktreeFile(rootDir: string, uri: string): Promise<Uint8Arra
   return info.isFile() ? await Bun.file(join(rootDir, uri)).bytes() : undefined;
 }
 
-async function makeWorktreeSnapshot(rootDir: string, includeState: boolean, ignore: ReadonlySet<string>, meta: Readonly<Record<string, unknown>>): Promise<Snapshot> {
+async function makeWorktreeSnapshot(rootDir: string, includeState: boolean, docExtensions: readonly string[] | undefined, ignore: ReadonlySet<string>, meta: Readonly<Record<string, unknown>>): Promise<Snapshot> {
   const index = await runGit(rootDir, ["ls-files", "-s", "-z"]);
   const dirty = await runGit(rootDir, ["diff-files", "--name-only", "-z"]);
   const others = await runGit(rootDir, ["ls-files", "--others", "--exclude-standard", "-z"]);
@@ -133,7 +135,7 @@ async function makeWorktreeSnapshot(rootDir: string, includeState: boolean, igno
   const dirtyUris = new Set(dirty.text.split("\0").filter((entry) => entry !== ""));
   const nodes: Node[] = [];
   const push = (uri: string, digest: string): void => {
-    const isDoc = uri.endsWith(".md");
+    const isDoc = isDocUri(uri, docExtensions);
     if (!isDoc && !includeState) return;
     nodes.push({ uri, kind: isDoc ? "doc" : "state", digest });
   };
@@ -197,18 +199,18 @@ function gitMeta(target: GitTarget): Readonly<Record<string, unknown>> {
     : { origin: target === "staged" ? "git-staged" : "git-worktree" };
 }
 
-async function materialize(rootDir: string, target: GitTarget, includeState: boolean, ignore: ReadonlySet<string>): Promise<Snapshot> {
+async function materialize(rootDir: string, target: GitTarget, includeState: boolean, docExtensions: readonly string[] | undefined, ignore: ReadonlySet<string>): Promise<Snapshot> {
   if (typeof target === "object") {
     const tree = await runGit(rootDir, ["ls-tree", "-r", "-z", target.rev]);
     if (!tree.ok) throw inputError(`cannot read rev "${target.rev}": ${tree.error.trim()}`);
-    return makeOidSnapshot(rootDir, parseLsTree(tree.text), includeState, ignore, gitMeta(target));
+    return makeOidSnapshot(rootDir, parseLsTree(tree.text), includeState, docExtensions, ignore, gitMeta(target));
   }
   if (target === "staged") {
     const index = await runGit(rootDir, ["ls-files", "-s", "-z"]);
     if (!index.ok) throw inputError(`git ls-files failed: ${index.error.trim()}`);
-    return makeOidSnapshot(rootDir, parseLsFiles(index.text), includeState, ignore, gitMeta(target));
+    return makeOidSnapshot(rootDir, parseLsFiles(index.text), includeState, docExtensions, ignore, gitMeta(target));
   }
-  return makeWorktreeSnapshot(rootDir, includeState, ignore, gitMeta(target));
+  return makeWorktreeSnapshot(rootDir, includeState, docExtensions, ignore, gitMeta(target));
 }
 
 export async function loadGitRunInput(config: GitInputConfig): Promise<RunInput> {
@@ -216,8 +218,8 @@ export async function loadGitRunInput(config: GitInputConfig): Promise<RunInput>
   const ignore = new Set(config.ignoreDirs ?? DEFAULT_IGNORE_DIRS);
   const includeState = config.includeState === true;
   const target = config.target ?? "worktree";
-  const snapshot = await materialize(config.rootDir, target, includeState, ignore);
-  const base = config.base === undefined ? undefined : await materialize(config.rootDir, config.base, includeState, ignore);
+  const snapshot = await materialize(config.rootDir, target, includeState, config.docExtensions, ignore);
+  const base = config.base === undefined ? undefined : await materialize(config.rootDir, config.base, includeState, config.docExtensions, ignore);
   const historyLimit = config.historyLimit ?? 0;
   const history = historyLimit > 0
     ? await loadHistory(config.rootDir, typeof target === "object" ? target.rev : "HEAD", historyLimit, ignore, typeof target === "object")

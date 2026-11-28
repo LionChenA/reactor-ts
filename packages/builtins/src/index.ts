@@ -9,3 +9,5 @@ export {
   type GraphServiceConfig,
 } from "./service-graph";
 export { parseFrontmatter, whitelistFilterPlugin, type WhitelistConfig } from "./filter-whitelist";
+export { stateAnchorsExtractorPlugin, type StateAnchorsConfig } from "./extract-state-anchors";
+export { stateFreshnessAnalyzerPlugin, type StateFreshnessConfig } from "./analyze-state-freshness";

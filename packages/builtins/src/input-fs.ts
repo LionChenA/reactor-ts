@@ -2,11 +2,13 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { definePlugin } from "@reactor/core";
 import type { Node, RunInput, Snapshot } from "@reactor/core";
+import { isDocUri } from "./doc-extensions";
 
 export interface FsInputConfig {
   readonly rootDir: string;
   readonly includeState?: boolean;
   readonly ignoreDirs?: readonly string[];
+  readonly docExtensions?: readonly string[];
 }
 
 const DEFAULT_IGNORE_DIRS: readonly string[] = [
@@ -16,7 +18,6 @@ const DEFAULT_IGNORE_DIRS: readonly string[] = [
   "dist",
   "archive",
   ".wayfinder",
-  ".reactor",
   ".omo",
 ];
 
@@ -50,7 +51,7 @@ export async function loadFsRunInput(config: FsInputConfig): Promise<RunInput> {
   const contentByUri = new Map<string, string>();
   const nodes: Node[] = [];
   for (const uri of paths) {
-    const isDoc = uri.endsWith(".md");
+    const isDoc = isDocUri(uri, config.docExtensions);
     if (!isDoc && config.includeState !== true) continue;
     const abs = join(config.rootDir, uri);
     // Taste #7: state digests hash raw bytes — a lossy UTF-8 decode would give distinct binaries equal digests.
