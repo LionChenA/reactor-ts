@@ -7,8 +7,8 @@ import {
   gitInputPlugin,
   graphServicePlugin,
   whitelistFilterPlugin,
-} from "@reactor/plugins";
-import type { GitTarget } from "@reactor/plugins";
+} from "@reactor/builtins";
+import type { GitTarget } from "@reactor/builtins";
 
 interface CheckArgs {
   root: string;

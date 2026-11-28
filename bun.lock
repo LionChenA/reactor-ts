@@ -9,12 +9,19 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/builtins": {
+      "name": "@reactor/builtins",
+      "version": "0.1.0",
+      "dependencies": {
+        "@reactor/core": "workspace:*",
+      },
+    },
     "packages/cli": {
       "name": "@reactor/cli",
       "version": "0.1.0",
       "dependencies": {
+        "@reactor/builtins": "workspace:*",
         "@reactor/core": "workspace:*",
-        "@reactor/plugins": "workspace:*",
       },
     },
     "packages/core": {
@@ -24,20 +31,13 @@
         "cordis": "4.0.0-rc.14",
       },
     },
-    "packages/plugins": {
-      "name": "@reactor/plugins",
-      "version": "0.1.0",
-      "dependencies": {
-        "@reactor/core": "workspace:*",
-      },
-    },
   },
   "packages": {
+    "@reactor/builtins": ["@reactor/builtins@workspace:packages/builtins"],
+
     "@reactor/cli": ["@reactor/cli@workspace:packages/cli"],
 
     "@reactor/core": ["@reactor/core@workspace:packages/core"],
-
-    "@reactor/plugins": ["@reactor/plugins@workspace:packages/plugins"],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "https://registry.npmmirror.com/@standard-schema/spec/-/spec-1.1.0.tgz", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 

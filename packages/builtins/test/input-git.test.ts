@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ReactorInputError } from "@reactor/core";
 import type { RunInput, RunResult } from "@reactor/core";
-import { docLinksExtractorPlugin, gitInputPlugin, loadGitRunInput } from "@reactor/plugins";
-import type { GitInputConfig } from "@reactor/plugins";
+import { docLinksExtractorPlugin, gitInputPlugin, loadGitRunInput } from "@reactor/builtins";
+import type { GitInputConfig } from "@reactor/builtins";
 import { makeRepo, startReactor } from "./helpers";
 
 const V_A = "---\nreactor: true\nid: S\n---\n\nA links [[head-only.md]]\n";

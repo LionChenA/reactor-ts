@@ -3,8 +3,8 @@
 本仓库为 `reactor-ts`（TypeScript 极简可插拔 `reactor-core` 与插件体系，CLI 与默认插件以 Bun 为基线）。
 
 - **历史参考**：`/Users/lion/agent-reactor`（`archive/v0-final` 与 `v1.2-demo-freeze`）仅为只读参考，严禁修改原仓或将 V1.2 重型单体假设照搬进本仓核心。
-- **目录分工**：`docs/` 为 V1.2 `git-reactor` 受控设计文档（带 `reactor: true`）；`.wayfinder/` 为 Wayfinder 本地 Markdown 决策追踪器（不带 `reactor: true`）。
-- **硬护栏**：未经当前会话用户明确指令严禁执行 `git commit`；当前阶段以 Wayfinder 决策规划为主（Plan, don't do），在架构规格拍板前不写业务源码。
+- **包与目录组织（极轻 Bun Workspaces）**：`packages/core`（`@reactor/core` 纯 TS 零平台 API，唯一 pin `cordis`）、`packages/builtins`（`@reactor/builtins` 轻量零重依赖内置插件）、`packages/cli`（薄壳）；**异构运行时或重依赖插件单列 `packages/<name>`**；课程评测数据集与论文外置，不混入本仓；`docs/` 受 V1.2 `git-reactor` 治理（`reactor: true`），`.wayfinder/` 为本地决策追踪器（不写 `reactor: true`）。
+- **硬护栏**：严禁插件与 CLI 直接 `import "cordis"`；严禁在 `packages/core/src` 引入平台 API；未经当前会话用户明确指令严禁执行 `git commit`。
 
 <!-- git-reactor:begin -->
 ## git-reactor Workspace Governance

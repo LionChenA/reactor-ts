@@ -10,7 +10,7 @@ export const GOVERNED = "---\nreactor: true\nid: X\n---\n\n# body\n";
 const dirs: string[] = [];
 
 export async function makeRepo(files: Record<string, string>): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "reactor-plugins-"));
+  const dir = await mkdtemp(join(tmpdir(), "reactor-builtins-"));
   for (const [path, content] of Object.entries(files)) {
     const full = join(dir, path);
     await mkdir(dirname(full), { recursive: true });

@@ -7,8 +7,8 @@ import {
   gitInputPlugin,
   graphServicePlugin,
   whitelistFilterPlugin,
-} from "@reactor/plugins";
-import type { GitTarget } from "@reactor/plugins";
+} from "@reactor/builtins";
+import type { GitTarget } from "@reactor/builtins";
 
 const AGENT_REACTOR_ROOT = "/Users/lion/agent-reactor";
 const FREEZE_TAG = "v1.2-demo-freeze";

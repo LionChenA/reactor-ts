@@ -6,8 +6,8 @@ import {
   docLinksExtractorPlugin,
   fsInputPlugin,
   graphServicePlugin,
-} from "@reactor/plugins";
-import type { GraphService } from "@reactor/plugins";
+} from "@reactor/builtins";
+import type { GraphService } from "@reactor/builtins";
 import { makeRepo, runPipeline, startReactor } from "./helpers";
 
 const A_CONTENT = `---

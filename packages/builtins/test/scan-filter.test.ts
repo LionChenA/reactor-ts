@@ -6,7 +6,7 @@ import {
   digest16,
   fsInputPlugin,
   whitelistFilterPlugin,
-} from "@reactor/plugins";
+} from "@reactor/builtins";
 import { GOVERNED, makeRepo, runPipeline, startReactor, uriList } from "./helpers";
 
 describe("fsInputPlugin", () => {

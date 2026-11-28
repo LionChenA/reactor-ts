@@ -5,6 +5,6 @@
   "exports": { ".": "./src/index.ts" },
   "dependencies": {
     "@reactor/core": "workspace:*",
-    "@reactor/plugins": "workspace:*"
+    "@reactor/builtins": "workspace:*"
   }
 }
