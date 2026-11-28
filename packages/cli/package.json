@@ -1,0 +1,10 @@
+{
+  "name": "@reactor/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@reactor/core": "workspace:*",
+    "@reactor/plugins": "workspace:*"
+  }
+}
