@@ -220,7 +220,8 @@ class TestWindowOverflow(unittest.TestCase):
         result = encode_late_chunks(self.enc, self.text, [(start, end)],
                                     max_window_tokens=32, window_stride_tokens=8)[0]
         self.assertEqual(result.window, 0)
-        self.assertEqual(result.token_range, (5, 15))
+        # Window.ids includes leading [CLS] at index 0, so content tokens 5..14 sit at ids[6..15].
+        self.assertEqual(result.token_range, (6, 16))
         self.assertEqual(result.token_count, 10)
         assert_finite_normalized(self, result.embedding, self.enc.dim)
 
@@ -236,6 +237,14 @@ class TestSpanValidation(unittest.TestCase):
         result = encode_late_chunks(self.enc, text, [(0, len(text))])[0]
         self.assertEqual(result.token_count, len(gt))
         assert_finite_normalized(self, result.embedding, self.enc.dim)
+
+    def test_single_span_late_matches_naive_parity(self):
+        text = "Hello world"
+        late = encode_late_chunks(self.enc, text, [(0, len(text))])[0]
+        naive = encode_naive_chunks(self.enc, text, [(0, len(text))])[0]
+        self.assertEqual(late.token_count, naive.token_count)
+        similarity = cos(late.embedding, naive.embedding)
+        self.assertGreater(similarity, 0.99999, msg=f"late-vs-naive cosine = {similarity}")
 
     def test_empty_and_whitespace_spans_return_none_zero(self):
         late_empty = encode_late_chunks(self.enc, "hello world", [(5, 5)])[0]
@@ -604,6 +613,136 @@ class TestJinaV3NativeLoader(unittest.TestCase):
         )
         native_load.assert_not_called()
         self.assertEqual(enc.dim, 768)
+
+
+class TestLateChunkingIndexAndCache(unittest.TestCase):
+    """Pure-mock tests for special-token index alignment and per-window forward caching."""
+
+    def _make_single_window_encoder(self):
+        tok = mock.MagicMock()
+
+        def tok_call(text, return_overflowing_tokens=False, **_kwargs):
+            del text
+            ids = [0, 10, 20, 2]
+            offsets = [(0, 0), (0, 5), (6, 11), (0, 0)]
+            if return_overflowing_tokens:
+                return {"input_ids": [ids], "offset_mapping": [offsets]}
+            return {"input_ids": ids, "offset_mapping": offsets}
+
+        tok.side_effect = tok_call
+        hidden = torch.eye(4, dtype=torch.float32)
+        calls: list[list[int]] = []
+
+        model = mock.MagicMock()
+        model.config.hidden_size = 4
+
+        def model_call(input_ids, **_kwargs):
+            calls.append(input_ids[0].tolist())
+            return mock.MagicMock(last_hidden_state=hidden.unsqueeze(0))
+
+        model.side_effect = model_call
+        return Encoder(tok=tok, model=model, device="cpu"), hidden, calls
+
+    def test_token_index_alignment_excludes_cls_and_sep(self):
+        enc, hidden, _calls = self._make_single_window_encoder()
+        results = encode_late_chunks(enc, "Hello world", [(0, 5), (6, 11)])
+
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0].window, 0)
+        self.assertEqual(results[0].token_range, (1, 2))
+        self.assertAlmostEqual(cos(results[0].embedding, hidden[1]), 1.0, places=6)
+        self.assertAlmostEqual(cos(results[0].embedding, hidden[0]), 0.0, places=6)
+
+        self.assertEqual(results[1].window, 0)
+        self.assertEqual(results[1].token_range, (2, 3))
+        self.assertAlmostEqual(cos(results[1].embedding, hidden[2]), 1.0, places=6)
+        self.assertAlmostEqual(cos(results[1].embedding, hidden[1]), 0.0, places=6)
+
+    def test_single_span_late_matches_naive_exactly(self):
+        enc, _hidden, _calls = self._make_single_window_encoder()
+        late = encode_late_chunks(enc, "Hello world", [(0, 11)])[0]
+        naive = encode_naive_chunks(enc, "Hello world", [(0, 11)])[0]
+
+        self.assertEqual(late.token_count, 2)
+        self.assertEqual(late.token_range, (1, 3))
+        self.assertGreater(cos(late.embedding, naive.embedding), 0.99999)
+
+    def test_multi_window_overlap_dedup_uses_true_ids_indices(self):
+        tok = mock.MagicMock()
+        tok.return_value = {
+            "input_ids": [[0, 10, 20, 2], [0, 20, 30, 2]],
+            "offset_mapping": [
+                [(0, 0), (0, 4), (5, 9), (0, 0)],
+                [(0, 0), (5, 9), (10, 14), (0, 0)],
+            ],
+        }
+        basis = torch.eye(6, dtype=torch.float32)
+        w0_hidden = torch.stack([basis[0], basis[1], basis[2], basis[3]])
+        w1_hidden = torch.stack([basis[0], basis[4], basis[5], basis[3]])
+
+        model = mock.MagicMock()
+        model.config.hidden_size = 6
+
+        def model_call(input_ids, **_kwargs):
+            seq = input_ids[0].tolist()
+            if seq == [0, 10, 20, 2]:
+                return mock.MagicMock(last_hidden_state=w0_hidden.unsqueeze(0))
+            if seq == [0, 20, 30, 2]:
+                return mock.MagicMock(last_hidden_state=w1_hidden.unsqueeze(0))
+            raise AssertionError(f"unexpected input_ids: {seq}")
+
+        model.side_effect = model_call
+        enc = Encoder(tok=tok, model=model, device="cpu")
+
+        result = encode_late_chunks(enc, "tok0 tok1 tok2", [(0, 14)])[0]
+        expected = (basis[1] + basis[2] + basis[5]) / math.sqrt(3.0)
+
+        self.assertIsNone(result.window)
+        self.assertIsNone(result.token_range)
+        self.assertEqual(result.token_count, 3)
+        self.assertAlmostEqual(cos(result.embedding, basis[0]), 0.0, places=6)
+        self.assertTrue(torch.allclose(result.embedding, expected, atol=1e-6))
+
+    def test_per_window_forward_cache_single_and_multi_window_and_empty(self):
+        # 1-window doc with 10 spans -> forward called once.
+        enc_1w, _hidden, calls_1w = self._make_single_window_encoder()
+        spans_10 = [(0, 5) if i % 2 == 0 else (6, 11) for i in range(10)]
+        res_1w = encode_late_chunks(enc_1w, "Hello world", spans_10)
+        self.assertEqual(len(res_1w), 10)
+        self.assertEqual(len(calls_1w), 1)
+
+        # 2-window doc: 6 spans in window 0, 4 spans in window 1 -> forward called twice.
+        tok_2w = mock.MagicMock()
+        tok_2w.return_value = {
+            "input_ids": [[0, 10, 20, 2], [0, 30, 40, 2]],
+            "offset_mapping": [
+                [(0, 0), (0, 4), (5, 9), (0, 0)],
+                [(0, 0), (10, 14), (15, 19), (0, 0)],
+            ],
+        }
+        calls_2w: list[list[int]] = []
+        hidden_2w = torch.eye(4, dtype=torch.float32)
+        model_2w = mock.MagicMock()
+        model_2w.config.hidden_size = 4
+
+        def model_2w_call(input_ids, **_kwargs):
+            calls_2w.append(input_ids[0].tolist())
+            return mock.MagicMock(last_hidden_state=hidden_2w.unsqueeze(0))
+
+        model_2w.side_effect = model_2w_call
+        enc_2w = Encoder(tok=tok_2w, model=model_2w, device="cpu")
+        spans_2w = [(0, 4)] * 6 + [(10, 14)] * 4
+        res_2w = encode_late_chunks(enc_2w, "aaaa bbbb cccc dddd", spans_2w)
+        self.assertEqual(len(res_2w), 10)
+        self.assertEqual(len(calls_2w), 2)
+
+        # Empty spans list and whitespace-only spans -> forward called 0 times.
+        enc_empty, _h, calls_empty = self._make_single_window_encoder()
+        self.assertEqual(encode_late_chunks(enc_empty, "Hello world", []), [])
+        self.assertEqual(len(calls_empty), 0)
+        ws_res = encode_late_chunks(enc_empty, "Hello world", [(5, 5), (5, 6)])
+        self.assertEqual([r.token_count for r in ws_res], [0, 0])
+        self.assertEqual(len(calls_empty), 0)
 
 
 if __name__ == "__main__":

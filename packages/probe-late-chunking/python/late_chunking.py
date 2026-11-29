@@ -17,7 +17,7 @@ and degrades the same way.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final, Sequence
 
@@ -55,10 +55,11 @@ class InferenceFailedError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Window:
-    """One tokenization window: token ids plus content-token char offsets."""
+    """One tokenization window: token ids, content char offsets, and ids indices."""
 
     ids: list[int]
     content: list[tuple[int, int]]
+    content_indices: list[int] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,8 +215,13 @@ def tokenize_windows(
     )
     windows: list[Window] = []
     for ids, offsets in zip(enc["input_ids"], enc["offset_mapping"]):
-        content = [(int(cs), int(ce)) for cs, ce in offsets if int(ce) > int(cs)]
-        windows.append(Window(ids=list(ids), content=content))
+        content: list[tuple[int, int]] = []
+        content_indices: list[int] = []
+        for tok_idx, (cs, ce) in enumerate(offsets):
+            if int(ce) > int(cs):
+                content.append((int(cs), int(ce)))
+                content_indices.append(tok_idx)
+        windows.append(Window(ids=list(ids), content=content, content_indices=content_indices))
     return windows
 
 
@@ -252,15 +258,20 @@ def _select_tokens(windows: list[Window], start: int, end: int) -> _Selection:
             best = (key, w_idx)
     if best is not None:
         w_idx = best[1]
-        idxs = overlap[w_idx]
-        return _Selection([(w_idx, i) for i in idxs], w_idx, (idxs[0], idxs[-1] + 1))
+        c_idxs = overlap[w_idx]
+        tok_idxs = [windows[w_idx].content_indices[c_idx] for c_idx in c_idxs]
+        return _Selection(
+            [(w_idx, tok_idx) for tok_idx in tok_idxs],
+            w_idx,
+            (tok_idxs[0], tok_idxs[-1] + 1),
+        )
     picks: list[tuple[int, int]] = []
     seen: set[tuple[int, int]] = set()
     for w_idx, window in enumerate(windows):
-        for i, (cs, ce) in enumerate(window.content):
+        for c_idx, (cs, ce) in enumerate(window.content):
             if cs < end and ce > start and (cs, ce) not in seen:
                 seen.add((cs, ce))
-                picks.append((w_idx, i))
+                picks.append((w_idx, window.content_indices[c_idx]))
     return _Selection(picks, None, None)
 
 
@@ -300,7 +311,11 @@ def _forward_window(encoder: Encoder, ids: list[int]) -> torch.Tensor:
 
 
 def _pool(
-    encoder: Encoder, windows: list[Window], selection: _Selection, normalize: bool
+    encoder: Encoder,
+    windows: list[Window],
+    selection: _Selection,
+    normalize: bool,
+    window_cache: dict[int, torch.Tensor] | None = None,
 ) -> SpanEmbedding:
     if not selection.picks:
         return SpanEmbedding(
@@ -311,7 +326,11 @@ def _pool(
         by_window.setdefault(w_idx, []).append(i)
     vectors: list[torch.Tensor] = []
     for w_idx in sorted(by_window):
-        hidden = _forward_window(encoder, windows[w_idx].ids)
+        hidden = window_cache.get(w_idx) if window_cache is not None else None
+        if hidden is None:
+            hidden = _forward_window(encoder, windows[w_idx].ids)
+            if window_cache is not None:
+                window_cache[w_idx] = hidden
         vectors.extend(hidden[i] for i in by_window[w_idx])
     emb = torch.stack(vectors).mean(dim=0)
     if normalize:
@@ -345,8 +364,9 @@ def encode_late_chunks(
     """
     _validate_spans(text, spans)
     windows = tokenize_windows(encoder, text, max_window_tokens, window_stride_tokens)
+    window_cache: dict[int, torch.Tensor] = {}
     return [
-        _pool(encoder, windows, _select_tokens(windows, start, end), normalize)
+        _pool(encoder, windows, _select_tokens(windows, start, end), normalize, window_cache)
         for start, end in spans
     ]
 
