@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 const CLI_ENTRY = join(import.meta.dir, "..", "src", "index.ts");
+const CORPUS_ROOT = process.env["AGENT_REACTOR_ROOT"] ?? "/Users/lion/agent-reactor";
+const BENCH_PYTHON = process.env["REACTOR_PYTHON"] ?? "/Users/lion/isa407-nlp/.venv/bin/python";
 const GOVERNED = "---\nreactor: true\nid: a\n---\n\n# A\n";
 const GOVERNED_BROKEN = "---\nreactor: true\nid: b\ndepends_on: [missing.md]\n---\n\n# B\n";
 
@@ -314,10 +316,10 @@ test("--match-backticks without --freshness fails fast", async () => {
   expect(stderr).toContain("--match-backticks requires --freshness");
 });
 
-test.skipIf(!existsSync("/Users/lion/agent-reactor"))(
+test.skipIf(!existsSync(CORPUS_ROOT))(
   "default fast-track check on the governed repo stays zero-ML with exact graph shape",
   async () => {
-    const run = await runJsonCli(["check", "--root", "/Users/lion/agent-reactor", "--source", "git", "--strict", "--format", "json"]);
+    const run = await runJsonCli(["check", "--root", CORPUS_ROOT, "--source", "git", "--strict", "--format", "json"]);
     expect(run.exitCode).toBe(0);
     expect(run.stderr).toBe("");
     expect(run.result.nodes).toHaveLength(47);
@@ -326,12 +328,12 @@ test.skipIf(!existsSync("/Users/lion/agent-reactor"))(
   },
 );
 
-test.skipIf(process.env["REACTOR_RUN_MODEL_BENCH"] !== "1")(
+test.skipIf(process.env["REACTOR_RUN_MODEL_BENCH"] !== "1" || !existsSync(CORPUS_ROOT) || !existsSync(BENCH_PYTHON))(
   "gated model-bench smoke: probe late-chunking with the real worker on the governed repo",
   async () => {
     const run = await runJsonCli([
-      "check", "--root", "/Users/lion/agent-reactor", "--source", "git", "--probe", "late-chunking",
-      "--python", "/Users/lion/isa407-nlp/.venv/bin/python", "--format", "json", "--strict",
+      "check", "--root", CORPUS_ROOT, "--source", "git", "--probe", "late-chunking",
+      "--python", BENCH_PYTHON, "--format", "json", "--strict",
     ]);
     expect(run.exitCode).toBe(0);
     expect(run.result.diagnostics.every((d) => d.level !== "error")).toBe(true);

@@ -11,9 +11,9 @@ import {
 } from "@reactor/builtins";
 import { lateChunkingProbePlugin, type LateChunkingRunReport } from "../src/index";
 
-const CORPUS_ROOT = "/Users/lion/agent-reactor";
+const CORPUS_ROOT = process.env["AGENT_REACTOR_ROOT"] ?? "/Users/lion/agent-reactor";
 const BENCHMARK_REV = "2f29cc4";
-const VENV_PYTHON = "/Users/lion/isa407-nlp/.venv/bin/python";
+const VENV_PYTHON = process.env["REACTOR_PYTHON"] ?? "/Users/lion/isa407-nlp/.venv/bin/python";
 
 const MASKED_TARGET_URIS = new Set([
   "docs/questions/Q-07-nlp-local-model-and-index-stack.md",
@@ -58,7 +58,7 @@ function stripDependsOnIds(content: string, hiddenIds: ReadonlySet<string>): str
 }
 
 describe("CASE-01 calibration on masked agent-reactor@2f29cc4", () => {
-  test.skipIf(process.env["REACTOR_RUN_MODEL_BENCH"] !== "1" || !existsSync("/Users/lion/agent-reactor"))(
+  test.skipIf(process.env["REACTOR_RUN_MODEL_BENCH"] !== "1" || !existsSync(CORPUS_ROOT))(
     "achieves Recall@10 >= 5/7 on unlinked R-05/R-06 pairs with zero error diagnostics",
     async () => {
       const gitInput = await loadGitRunInput({ rootDir: CORPUS_ROOT, target: { rev: BENCHMARK_REV } });
@@ -78,9 +78,10 @@ describe("CASE-01 calibration on masked agent-reactor@2f29cc4", () => {
       host.use(whitelistFilterPlugin, { mode: "frontmatter" });
       host.use(docLinksExtractorPlugin, {});
       host.use(graphServicePlugin, {});
-      const pythonPath = process.env["REACTOR_PYTHON"] ?? (existsSync(VENV_PYTHON) ? VENV_PYTHON : undefined);
+      const pythonPath = existsSync(VENV_PYTHON) ? VENV_PYTHON : undefined;
       host.use(lateChunkingProbePlugin, {
         ...(pythonPath === undefined ? {} : { pythonPath }),
+        device: "auto",
         localFilesOnly: true,
       });
       host.use(definePlugin({
@@ -111,6 +112,9 @@ describe("CASE-01 calibration on masked agent-reactor@2f29cc4", () => {
       const hits = truthKeys.filter((key) => detectedSet.has(key)).length;
       const recallAt10 = hits / truthKeys.length;
       expect(recallAt10).toBeGreaterThanOrEqual(5 / 7);
+      const quadrantCounts = { Q1_ALIGNED_INHERITANCE: 0, Q2_UNLINKED_COUPLING: 0, Q3_SHALLOW_LINK: 0, Q4_ORTHOGONAL: 0 };
+      for (const pair of report?.pairs ?? []) quadrantCounts[pair.quadrant]++;
+      console.info("CALIBRATION_SUMMARY " + JSON.stringify({ recallAt10, hits, total: 7, quadrantCounts, timingsMs: report?.timingsMs, topUnlinked: top10Unlinked.map((d) => canonicalPair(d.at.uri, d.related?.[0]?.uri ?? "")) }));
     },
     120_000,
   );
