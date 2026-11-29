@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Final, Sequence
 
 import torch
@@ -95,16 +96,65 @@ def load_encoder(model_id: str, device: str = "auto", local_files_only: bool = T
     if not tok.is_fast:
         raise NotFastTokenizerError(f"{model_id}: tokenizer is not fast")
     try:
-        model = AutoModel.from_pretrained(
-            model_id,
-            trust_remote_code=False,
-            dtype=torch.float32,
-            local_files_only=local_files_only,
-        )
+        if "jina-embeddings-v3" in model_id:
+            model = _load_jina_v3_native(model_id, local_files_only=local_files_only)
+        else:
+            model = AutoModel.from_pretrained(
+                model_id,
+                trust_remote_code=False,
+                dtype=torch.float32,
+                local_files_only=local_files_only,
+            )
     except OSError as exc:
         raise ModelUnavailableError(f"{model_id}: weights unavailable: {exc}") from exc
     model.eval()
     return Encoder(tok=tok, model=model, device=_resolve_device(model, device))
+
+
+def _remap_jina_v3_state_dict(raw_sd: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+    mapped: dict[str, torch.Tensor] = {}
+    for raw_key, tensor in raw_sd.items():
+        if ".lora_A" in raw_key or ".lora_B" in raw_key:
+            continue
+        key = raw_key[len("roberta.") :] if raw_key.startswith("roberta.") else raw_key
+        key = (
+            key.replace(".parametrizations.weight.original", ".weight")
+            .replace("encoder.layers.", "layers.")
+            .replace(".mixer.out_proj.", ".self_attn.o_proj.")
+            .replace("emb_ln.", "embeddings.LayerNorm.")
+            .replace(".norm1.", ".post_attention_layernorm.")
+            .replace(".norm2.", ".post_mlp_layernorm.")
+        )
+        if ".mixer.Wqkv." in key:
+            q, k, v = tensor.chunk(3, dim=0)
+            mapped[key.replace(".mixer.Wqkv.", ".self_attn.q_proj.")] = q
+            mapped[key.replace(".mixer.Wqkv.", ".self_attn.k_proj.")] = k
+            mapped[key.replace(".mixer.Wqkv.", ".self_attn.v_proj.")] = v
+            continue
+        mapped[key] = tensor
+    return mapped
+
+
+def _load_jina_v3_native(model_id: str, *, local_files_only: bool) -> PreTrainedModel:
+    from huggingface_hub import hf_hub_download
+    from safetensors.torch import load_file
+    from transformers import JinaEmbeddingsV3Config, JinaEmbeddingsV3Model
+
+    cfg = JinaEmbeddingsV3Config.from_pretrained(
+        model_id,
+        local_files_only=local_files_only,
+    )
+    model = JinaEmbeddingsV3Model(cfg)
+    model_dir = Path(model_id)
+    weights_path = (
+        str(model_dir / "model.safetensors")
+        if model_dir.is_dir()
+        else hf_hub_download(model_id, "model.safetensors", local_files_only=local_files_only)
+    )
+    mapped = _remap_jina_v3_state_dict(load_file(weights_path))
+    model.load_state_dict(mapped, strict=True)
+    model.to(dtype=torch.float32)
+    return model
 
 
 CUDA_DEVICE_PATTERN: Final[re.Pattern[str]] = re.compile(r"cuda(?::[0-9]+)?")

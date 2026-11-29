@@ -534,5 +534,77 @@ class TestCudaDeviceSupport(unittest.TestCase):
         self.assertTrue(bool(torch.isfinite(out).all()))
 
 
+class TestJinaV3NativeLoader(unittest.TestCase):
+    def test_remap_jina_v3_state_dict_maps_keys_and_splits_wqkv(self):
+        from late_chunking import _remap_jina_v3_state_dict
+
+        wqkv_w = torch.arange(12, dtype=torch.float32).reshape(6, 2)
+        wqkv_b = torch.arange(6, dtype=torch.float32)
+        raw_sd = {
+            "roberta.emb_ln.weight": torch.ones(2),
+            "roberta.encoder.layers.0.mixer.Wqkv.weight": wqkv_w,
+            "roberta.encoder.layers.0.mixer.Wqkv.bias": wqkv_b,
+            "roberta.encoder.layers.0.mixer.out_proj.weight": torch.ones(2, 2),
+            "roberta.encoder.layers.0.norm1.weight": torch.ones(2),
+            "roberta.encoder.layers.0.norm2.weight": torch.ones(2),
+            "roberta.encoder.layers.0.mlp.fc1.parametrizations.weight.original": torch.ones(4, 2),
+            "roberta.encoder.layers.0.mlp.fc1.parametrizations.weight.0.lora_A": torch.ones(2, 2),
+            "roberta.encoder.layers.0.mlp.fc1.parametrizations.weight.0.lora_B": torch.ones(4, 2),
+        }
+
+        mapped = _remap_jina_v3_state_dict(raw_sd)
+
+        self.assertFalse(any("lora_A" in k or "lora_B" in k for k in mapped))
+        self.assertFalse(any(k.startswith("roberta.") for k in mapped))
+        self.assertIn("embeddings.LayerNorm.weight", mapped)
+        self.assertIn("layers.0.self_attn.o_proj.weight", mapped)
+        self.assertIn("layers.0.post_attention_layernorm.weight", mapped)
+        self.assertIn("layers.0.post_mlp_layernorm.weight", mapped)
+        self.assertIn("layers.0.mlp.fc1.weight", mapped)
+        self.assertTrue(torch.equal(mapped["layers.0.self_attn.q_proj.weight"], wqkv_w[0:2]))
+        self.assertTrue(torch.equal(mapped["layers.0.self_attn.k_proj.weight"], wqkv_w[2:4]))
+        self.assertTrue(torch.equal(mapped["layers.0.self_attn.v_proj.weight"], wqkv_w[4:6]))
+        self.assertTrue(torch.equal(mapped["layers.0.self_attn.q_proj.bias"], wqkv_b[0:2]))
+        self.assertTrue(torch.equal(mapped["layers.0.self_attn.k_proj.bias"], wqkv_b[2:4]))
+        self.assertTrue(torch.equal(mapped["layers.0.self_attn.v_proj.bias"], wqkv_b[4:6]))
+
+    def test_load_encoder_routes_jina_v3_to_native_loader_without_trust_remote_code(self):
+        fake_tok = mock.MagicMock()
+        fake_tok.is_fast = True
+        fake_model = mock.MagicMock()
+        fake_model.config.hidden_size = 1024
+
+        with mock.patch("late_chunking.AutoTokenizer.from_pretrained", return_value=fake_tok), \
+                mock.patch("late_chunking._load_jina_v3_native", return_value=fake_model) as native_load, \
+                mock.patch("late_chunking.AutoModel.from_pretrained") as auto_load:
+            enc = load_encoder("jinaai/jina-embeddings-v3", device="cpu", local_files_only=True)
+
+        native_load.assert_called_once_with("jinaai/jina-embeddings-v3", local_files_only=True)
+        auto_load.assert_not_called()
+        fake_model.eval.assert_called_once_with()
+        self.assertEqual(enc.dim, 1024)
+        self.assertEqual(enc.device, "cpu")
+
+    def test_load_encoder_keeps_standard_models_on_automodel_with_trust_remote_code_false(self):
+        fake_tok = mock.MagicMock()
+        fake_tok.is_fast = True
+        fake_model = mock.MagicMock()
+        fake_model.config.hidden_size = 768
+
+        with mock.patch("late_chunking.AutoTokenizer.from_pretrained", return_value=fake_tok), \
+                mock.patch("late_chunking.AutoModel.from_pretrained", return_value=fake_model) as auto_load, \
+                mock.patch("late_chunking._load_jina_v3_native") as native_load:
+            enc = load_encoder("Alibaba-NLP/gte-multilingual-base", device="cpu", local_files_only=True)
+
+        auto_load.assert_called_once_with(
+            "Alibaba-NLP/gte-multilingual-base",
+            trust_remote_code=False,
+            dtype=torch.float32,
+            local_files_only=True,
+        )
+        native_load.assert_not_called()
+        self.assertEqual(enc.dim, 768)
+
+
 if __name__ == "__main__":
     unittest.main()

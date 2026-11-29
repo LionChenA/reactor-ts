@@ -14,6 +14,7 @@ import { lateChunkingProbePlugin, type LateChunkingRunReport } from "../src/inde
 const CORPUS_ROOT = process.env["AGENT_REACTOR_ROOT"] ?? "/Users/lion/agent-reactor";
 const BENCHMARK_REV = "2f29cc4";
 const VENV_PYTHON = process.env["REACTOR_PYTHON"] ?? "/Users/lion/isa407-nlp/.venv/bin/python";
+const BENCH_MODEL = process.env["REACTOR_MODEL"] ?? "jinaai/jina-embeddings-v3";
 
 const MASKED_TARGET_URIS = new Set([
   "docs/questions/Q-07-nlp-local-model-and-index-stack.md",
@@ -81,6 +82,7 @@ describe("CASE-01 calibration on masked agent-reactor@2f29cc4", () => {
       const pythonPath = existsSync(VENV_PYTHON) ? VENV_PYTHON : undefined;
       host.use(lateChunkingProbePlugin, {
         ...(pythonPath === undefined ? {} : { pythonPath }),
+        model: BENCH_MODEL,
         device: "auto",
         localFilesOnly: true,
       });

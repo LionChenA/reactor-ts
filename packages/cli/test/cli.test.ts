@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 const CLI_ENTRY = join(import.meta.dir, "..", "src", "index.ts");
 const CORPUS_ROOT = process.env["AGENT_REACTOR_ROOT"] ?? "/Users/lion/agent-reactor";
 const BENCH_PYTHON = process.env["REACTOR_PYTHON"] ?? "/Users/lion/isa407-nlp/.venv/bin/python";
+const BENCH_MODEL = process.env["REACTOR_MODEL"] ?? "jinaai/jina-embeddings-v3";
 const GOVERNED = "---\nreactor: true\nid: a\n---\n\n# A\n";
 const GOVERNED_BROKEN = "---\nreactor: true\nid: b\ndepends_on: [missing.md]\n---\n\n# B\n";
 
@@ -333,7 +334,7 @@ test.skipIf(process.env["REACTOR_RUN_MODEL_BENCH"] !== "1" || !existsSync(CORPUS
   async () => {
     const run = await runJsonCli([
       "check", "--root", CORPUS_ROOT, "--source", "git", "--probe", "late-chunking",
-      "--python", BENCH_PYTHON, "--format", "json", "--strict",
+      "--python", BENCH_PYTHON, "--model", BENCH_MODEL, "--format", "json", "--strict",
     ]);
     expect(run.exitCode).toBe(0);
     expect(run.result.diagnostics.every((d) => d.level !== "error")).toBe(true);
