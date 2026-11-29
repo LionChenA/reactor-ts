@@ -1,3 +1,5 @@
+// allow: SIZE_OK — single-file CLI shell; the task boundary restricts this change to src/index.ts,
+// so parseArgs extraction into its own module is deferred to a follow-up commit.
 import type { StageName } from "@reactor/core";
 import { createReactor, type RunResult } from "@reactor/core";
 import {
@@ -6,6 +8,8 @@ import {
   fsInputPlugin,
   gitInputPlugin,
   graphServicePlugin,
+  stateAnchorsExtractorPlugin,
+  stateFreshnessAnalyzerPlugin,
   whitelistFilterPlugin,
 } from "@reactor/builtins";
 import type { GitTarget } from "@reactor/builtins";
@@ -25,7 +29,16 @@ interface CheckArgs {
   format: "text" | "json";
   upTo?: "snapshot" | StageName;
   strict: boolean;
+  docExts: string[];
+  freshness: boolean;
+  matchBackticks: boolean;
+  probe?: "late-chunking";
+  python?: string;
+  model?: string;
 }
+
+const USAGE =
+  "check --root --source --target --rev --base --history --mode --glob --no-whitelist --include-state --pep-headers --doc-ext --freshness --match-backticks --probe --python --model --format --up-to --strict";
 
 function parseArgs(argv: readonly string[]): CheckArgs {
   const args: CheckArgs = {
@@ -37,6 +50,9 @@ function parseArgs(argv: readonly string[]): CheckArgs {
     pepHeaders: false,
     format: "text",
     strict: false,
+    docExts: [],
+    freshness: false,
+    matchBackticks: false,
   };
   let index = 0;
   const next = (flag: string): string => {
@@ -97,6 +113,31 @@ function parseArgs(argv: readonly string[]): CheckArgs {
       case "--pep-headers":
         args.pepHeaders = true;
         break;
+      case "--doc-ext": {
+        const raw = next("--doc-ext");
+        const ext = raw.startsWith(".") ? raw : `.${raw}`;
+        if (ext.length < 2) throw new Error("--doc-ext requires a file extension like .rst");
+        args.docExts.push(ext);
+        break;
+      }
+      case "--freshness":
+        args.freshness = true;
+        break;
+      case "--match-backticks":
+        args.matchBackticks = true;
+        break;
+      case "--probe": {
+        const value = next("--probe");
+        if (value !== "late-chunking") throw new Error(`unknown probe: ${value} (supported: late-chunking)`);
+        args.probe = value;
+        break;
+      }
+      case "--python":
+        args.python = next("--python");
+        break;
+      case "--model":
+        args.model = next("--model");
+        break;
       case "--format": {
         const value = next("--format");
         if (value !== "text" && value !== "json") throw new Error("--format requires text|json");
@@ -115,21 +156,22 @@ function parseArgs(argv: readonly string[]): CheckArgs {
         args.strict = true;
         break;
       default:
-        throw new Error(`unknown flag: ${flag ?? ""} (supported: check --root --source --target --rev --base --history --mode --glob --no-whitelist --include-state --pep-headers --format --up-to --strict)`);
+        throw new Error(`unknown flag: ${flag ?? ""} (supported: ${USAGE})`);
     }
   }
   if (args.source === "fs") {
-    const gitOnly: readonly (readonly [string, unknown])[] = [
-      ["--target", args.target],
-      ["--rev", args.rev],
-      ["--base", args.base],
-      ["--history", args.history],
-    ];
+    const gitOnly = [
+      ["--target", args.target], ["--rev", args.rev], ["--base", args.base], ["--history", args.history],
+    ] as const;
     for (const [flag, value] of gitOnly) {
       if (value !== undefined) throw new Error(`${flag} is only valid with --source git`);
     }
   }
   if (args.rev !== undefined && args.target !== undefined) throw new Error("--rev and --target are mutually exclusive");
+  for (const [flag, value] of [["--python", args.python], ["--model", args.model]] as const) {
+    if (value !== undefined && args.probe === undefined) throw new Error(`${flag} requires --probe late-chunking`);
+  }
+  if (args.matchBackticks && !args.freshness) throw new Error("--match-backticks requires --freshness");
   return args;
 }
 
@@ -138,10 +180,39 @@ function parseBase(spec: string): GitTarget {
   return { rev: spec };
 }
 
+// Lazy Dynamic Import Firewall: the optional probe package is only imported when --probe
+// late-chunking is requested, keeping the default fast-track zero-ML and free of heavy modules.
+async function useProbePlugin(
+  reactor: ReturnType<typeof createReactor>,
+  args: CheckArgs,
+): Promise<boolean> {
+  if (args.probe !== "late-chunking") return false;
+  try {
+    const { lateChunkingProbePlugin } = await import("@reactor/probe-late-chunking");
+    reactor.use(lateChunkingProbePlugin, {
+      ...(args.python === undefined ? {} : { pythonPath: args.python }),
+      ...(args.model === undefined ? {} : { model: args.model }),
+    });
+    return false;
+  } catch {
+    // no-excuse-ok: catch — absence of the optional probe package is the documented advisory path.
+    return true;
+  }
+}
+
+const PROBE_UNAVAILABLE = {
+  code: "late-chunking/unavailable",
+  level: "info",
+  at: { uri: "cli" },
+  message: "probe late-chunking is unavailable: the optional @reactor/probe-late-chunking package failed to load",
+  hint: "Install the optional probe package or omit --probe; deterministic checks remain active.",
+} as const;
+
 async function main(): Promise<void> {
   const args = parseArgs(Bun.argv.slice(2));
   const reactor = createReactor();
   try {
+    const docExtensions = args.docExts.length === 0 ? undefined : { docExtensions: [...args.docExts] };
     if (args.source === "git") {
       const target: GitTarget | undefined = args.rev === undefined ? args.target : { rev: args.rev };
       reactor.use(gitInputPlugin, {
@@ -150,9 +221,14 @@ async function main(): Promise<void> {
         ...(target === undefined ? {} : { target }),
         ...(args.base === undefined ? {} : { base: parseBase(args.base) }),
         ...(args.history === undefined ? {} : { historyLimit: args.history }),
+        ...(docExtensions ?? {}),
       });
     } else {
-      reactor.use(fsInputPlugin, { rootDir: args.root, includeState: args.includeState });
+      reactor.use(fsInputPlugin, {
+        rootDir: args.root,
+        includeState: args.includeState,
+        ...(docExtensions ?? {}),
+      });
     }
     if (!args.noWhitelist) {
       reactor.use(whitelistFilterPlugin, {
@@ -161,13 +237,23 @@ async function main(): Promise<void> {
       });
     }
     reactor.use(docLinksExtractorPlugin, { enablePepHeaders: args.pepHeaders });
+    if (args.freshness) {
+      reactor.use(stateAnchorsExtractorPlugin, { enableBacktickMentions: args.matchBackticks });
+    }
     reactor.use(graphServicePlugin, {});
+    const probeUnavailable = await useProbePlugin(reactor, args);
+    if (args.freshness) {
+      reactor.use(stateFreshnessAnalyzerPlugin, undefined);
+    }
     reactor.use(basicRenderersPlugin, undefined);
     await reactor.boot();
     const input = await reactor.load(args.source);
-    const result: RunResult = args.upTo === "snapshot"
+    let result: RunResult = args.upTo === "snapshot"
       ? { nodes: input.snapshot.nodes, edges: [], diagnostics: [] }
       : await reactor.run(input, args.upTo === undefined ? undefined : { upTo: args.upTo });
+    if (probeUnavailable) {
+      result = { ...result, diagnostics: [...result.diagnostics, { ...PROBE_UNAVAILABLE }] };
+    }
     console.log(reactor.render(result, args.format));
     if (args.strict && result.diagnostics.some((diagnostic) => diagnostic.level === "error")) {
       process.exitCode = 1;

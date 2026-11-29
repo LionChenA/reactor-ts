@@ -6,5 +6,8 @@
   "dependencies": {
     "@reactor/core": "workspace:*",
     "@reactor/builtins": "workspace:*"
+  },
+  "optionalDependencies": {
+    "@reactor/probe-late-chunking": "workspace:*"
   }
 }

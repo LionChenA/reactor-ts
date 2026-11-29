@@ -23,6 +23,9 @@
         "@reactor/builtins": "workspace:*",
         "@reactor/core": "workspace:*",
       },
+      "optionalDependencies": {
+        "@reactor/probe-late-chunking": "workspace:*",
+      },
     },
     "packages/core": {
       "name": "@reactor/core",
