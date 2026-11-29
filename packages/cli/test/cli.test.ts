@@ -342,4 +342,5 @@ test.skipIf(process.env["REACTOR_RUN_MODEL_BENCH"] !== "1" || !existsSync(CORPUS
     const [zombieOut] = await Promise.all([new Response(zombie.stdout).text(), zombie.exited]);
     expect(zombieOut.trim()).toBe("");
   },
+  120_000,
 );
