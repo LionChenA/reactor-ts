@@ -32,6 +32,8 @@ export {
   DEFAULT_TOP_K_UNLINKED,
   DEFAULT_TOP_K_SHALLOW,
   DEFAULT_MAX_PAIRS_PER_NODE,
+  DEFAULT_ANCESTOR_PENALTY_WEIGHT,
+  DEFAULT_ORPHAN_BOOST,
 } from "./reconcile.js";
 export type { QuadrantCounts, ReconcileDocInput, ReconcileOptions, ReconcileResult } from "./reconcile.js";
 export {

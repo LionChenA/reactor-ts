@@ -303,11 +303,27 @@ test("--probe with an unknown probe name fails fast without internal ids", async
 test.each([
   { flag: "--python", value: "/tmp/fake-python" },
   { flag: "--model", value: "foo/bar" },
+  { flag: "--orphan-boost", value: "1.0" },
+  { flag: "--ancestor-penalty", value: "0.35" },
 ])("$flag without --probe late-chunking fails fast", async ({ flag, value }) => {
   const root = makeFixture({ "docs/a.md": GOVERNED });
   const { exitCode, stderr } = await runCli(["check", "--root", root, flag, value]);
   expect(exitCode).toBe(1);
   expect(stderr).toContain("requires --probe late-chunking");
+});
+
+test.each([
+  { flag: "--orphan-boost", value: "0" },
+  { flag: "--orphan-boost", value: "-1" },
+  { flag: "--orphan-boost", value: "abc" },
+  { flag: "--ancestor-penalty", value: "-0.1" },
+  { flag: "--ancestor-penalty", value: "1.5" },
+])("invalid $flag $value fails fast", async ({ flag, value }) => {
+  const root = makeFixture({ "docs/a.md": GOVERNED });
+  const { exitCode, stderr } = await runCli(["check", "--root", root, "--probe", "late-chunking", flag, value]);
+  expect(exitCode).toBe(1);
+  expect(stderr).toContain(flag);
+  expect(stderr).not.toMatch(INTERNAL_ID_PATTERN);
 });
 
 test("--match-backticks without --freshness fails fast", async () => {

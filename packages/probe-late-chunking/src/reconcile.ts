@@ -25,7 +25,7 @@ export interface ReconcileResult {
 
 export type ReconcileOptions = Pick<
   LateChunkingConfig,
-  "causalRels" | "excludePhases" | "excludeKinds" | "skipRootToRootPairs" | "highSimThreshold" | "warnSimThreshold" | "shallowLinkThreshold" | "topKUnlinked" | "topKShallow" | "maxPairsPerNode"
+  "causalRels" | "excludePhases" | "excludeKinds" | "skipRootToRootPairs" | "orphanBoost" | "ancestorPenaltyWeight" | "highSimThreshold" | "warnSimThreshold" | "shallowLinkThreshold" | "topKUnlinked" | "topKShallow" | "maxPairsPerNode"
 >;
 
 export const DEFAULT_CAUSAL_RELS: readonly string[] = ["depends_on", "basis", "supersedes", "requires", "replaces", "superseded-by"];
@@ -37,13 +37,13 @@ export const DEFAULT_SHALLOW_LINK_THRESHOLD = 0.45;
 export const DEFAULT_TOP_K_UNLINKED = 10;
 export const DEFAULT_TOP_K_SHALLOW = 5;
 export const DEFAULT_MAX_PAIRS_PER_NODE = 5;
+export const DEFAULT_ANCESTOR_PENALTY_WEIGHT = 0.35;
+export const DEFAULT_ORPHAN_BOOST = 1.0;
 
 const LENGTH_PENALTY_COEFF = 0.012;
 const SPAN_WEIGHT = 0.65;
 const DOC_WEIGHT = 0.35;
 const TOP_K_SPAN = 2;
-const ANCESTOR_PENALTY_WEIGHT = 0.35;
-const ORPHAN_BOOST = 1.1;
 const NORM_EPS = 1e-12;
 
 interface PreparedDoc {
@@ -179,6 +179,14 @@ function comparePairDesc(a: EvaluatedPair, b: EvaluatedPair): number {
 export function reconcileVectorGraph(docs: readonly ReconcileDocInput[], graph: GraphService, options?: ReconcileOptions): ReconcileResult {
   const causalRels = options?.causalRels ?? DEFAULT_CAUSAL_RELS;
   const skipRootToRootPairs = options?.skipRootToRootPairs ?? true;
+  const orphanBoost = options?.orphanBoost ?? DEFAULT_ORPHAN_BOOST;
+  const ancestorPenaltyWeight = options?.ancestorPenaltyWeight ?? DEFAULT_ANCESTOR_PENALTY_WEIGHT;
+  if (!Number.isFinite(orphanBoost) || orphanBoost <= 0) {
+    throw new RangeError(`orphanBoost must be a finite positive number, got ${orphanBoost}`);
+  }
+  if (!Number.isFinite(ancestorPenaltyWeight) || ancestorPenaltyWeight < 0 || ancestorPenaltyWeight > 1) {
+    throw new RangeError(`ancestorPenaltyWeight must be a finite number in [0, 1], got ${ancestorPenaltyWeight}`);
+  }
   const highSimThreshold = options?.highSimThreshold ?? DEFAULT_HIGH_SIM_THRESHOLD;
   const warnSimThreshold = options?.warnSimThreshold ?? DEFAULT_WARN_SIM_THRESHOLD;
   const shallowLinkThreshold = options?.shallowLinkThreshold ?? DEFAULT_SHALLOW_LINK_THRESHOLD;
@@ -208,7 +216,7 @@ export function reconcileVectorGraph(docs: readonly ReconcileDocInput[], graph: 
       const union = infoA.ancestors.size + infoB.ancestors.size - intersection;
       const ancestorJaccard = union === 0 ? 0 : intersection / union;
       const isOrphanPair = infoA.isOrphan || infoB.isOrphan;
-      const score = reachable ? sim.rawSim : sim.rawSim * (1 - ANCESTOR_PENALTY_WEIGHT * ancestorJaccard) * (isOrphanPair ? ORPHAN_BOOST : 1.0);
+      const score = reachable ? sim.rawSim : sim.rawSim * (1 - ancestorPenaltyWeight * ancestorJaccard) * (isOrphanPair ? orphanBoost : 1.0);
       let quadrant: Quadrant = "Q4_ORTHOGONAL";
       if (reachable) {
         if (directEdges.length > 0 && sim.maxSpanCos < shallowLinkThreshold) quadrant = "Q3_SHALLOW_LINK";

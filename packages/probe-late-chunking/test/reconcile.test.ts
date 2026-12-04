@@ -149,7 +149,7 @@ describe("reconcileVectorGraph", () => {
     expect(emitted).toContain("leaf-1.md<->leaf-2.md");
   });
 
-  test("applies multi-span coverage, length penalty, ancestorJaccard, orphan boost, hub cap, topKShallow, and filters", () => {
+  test("applies multi-span coverage, length penalty, ancestorJaccard, neutral default orphanBoost, hub cap, topKShallow, and filters", () => {
     const graph = createGraphService();
     const docs = [
       makeDoc("hub.md", [[1, 0, 0], [0, 0, 1]]),
@@ -175,6 +175,7 @@ describe("reconcileVectorGraph", () => {
     const orphanWithHub = res.pairs.find((p) => p.uriA === "hub.md" && p.uriB === "orphan-r.md");
     const siblings = res.pairs.find((p) => p.uriA === "sib-a.md" && p.uriB === "sib-b.md");
     expect(orphanWithHub?.isOrphanPair).toBe(true);
+    expect(orphanWithHub?.score).toBeCloseTo(orphanWithHub?.rawSim ?? 0, 12);
     expect(siblings?.ancestorJaccard).toBe(1);
     expect((orphanWithHub?.score ?? 0) > (siblings?.score ?? 1)).toBe(true);
     expect(orphanWithHub?.spanSim).toBeLessThan(1);
@@ -184,6 +185,47 @@ describe("reconcileVectorGraph", () => {
     expect(q2.find((d) => pairKey(d) === "hub.md<->orphan-r.md")?.at.uri).toBe("hub.md");
     expect(q2.filter((d) => d.at.uri === "hub.md" || d.related?.[0]?.uri === "hub.md").length).toBeLessThanOrEqual(2);
     expect(res.diagnostics.filter((d) => d.code === "late-chunking/shallow-link")).toHaveLength(2);
+  });
+
+  test("prevents sparse-graph orphan rank inversion by default and supports configurable orphanBoost / ancestorPenaltyWeight", () => {
+    const graph = createGraphService();
+    const docs = [
+      makeDoc("conn-q.md", [[1, 0, 0]]),
+      makeDoc("conn-target.md", [[0.85, 0.5268, 0]]),
+      makeDoc("conn-up-1.md", [[0, 0, 1]]),
+      makeDoc("conn-up-2.md", [[0, 1, 0]]),
+      makeDoc("orphan-distractor.md", [[0.80, 0.60, 0]]),
+    ];
+    graph.update(docs.map((d) => docNode(d.uri)), [
+      edge("conn-q.md", "conn-up-1.md"),
+      edge("conn-target.md", "conn-up-2.md"),
+    ]);
+
+    const clean = reconcileVectorGraph(docs, graph, { skipRootToRootPairs: false });
+    const cleanTarget = clean.pairs.find((p) => p.uriA === "conn-q.md" && p.uriB === "conn-target.md");
+    const cleanDistractor = clean.pairs.find((p) => p.uriA === "conn-q.md" && p.uriB === "orphan-distractor.md");
+    expect(cleanTarget?.isOrphanPair).toBe(false);
+    expect(cleanDistractor?.isOrphanPair).toBe(true);
+    expect(cleanDistractor?.score).toBeCloseTo(cleanDistractor?.rawSim ?? 0, 12);
+    expect((cleanTarget?.score ?? 0) > (cleanDistractor?.score ?? 1)).toBe(true);
+
+    const boosted = reconcileVectorGraph(docs, graph, { skipRootToRootPairs: false, orphanBoost: 1.1 });
+    const boostedTarget = boosted.pairs.find((p) => p.uriA === "conn-q.md" && p.uriB === "conn-target.md");
+    const boostedDistractor = boosted.pairs.find((p) => p.uriA === "conn-q.md" && p.uriB === "orphan-distractor.md");
+    expect(boostedDistractor?.score).toBeCloseTo((boostedDistractor?.rawSim ?? 0) * 1.1, 12);
+    expect((boostedDistractor?.score ?? 0) > (boostedTarget?.score ?? 1)).toBe(true);
+
+    const siblingGraph = createGraphService();
+    const siblingDocs = [makeDoc("s1.md", [[1, 0]]), makeDoc("s2.md", [[1, 0]]), makeDoc("base.md", [[0, 1]])];
+    siblingGraph.update(siblingDocs.map((d) => docNode(d.uri)), [edge("s1.md", "base.md"), edge("s2.md", "base.md")]);
+    const noPenalty = reconcileVectorGraph(siblingDocs, siblingGraph, { ancestorPenaltyWeight: 0 });
+    const sibPair = noPenalty.pairs.find((p) => p.uriA === "s1.md" && p.uriB === "s2.md");
+    expect(sibPair?.score).toBeCloseTo(sibPair?.rawSim ?? 0, 12);
+
+    expect(() => reconcileVectorGraph(docs, graph, { orphanBoost: 0 })).toThrow(RangeError);
+    expect(() => reconcileVectorGraph(docs, graph, { orphanBoost: Number.NaN })).toThrow(RangeError);
+    expect(() => reconcileVectorGraph(docs, graph, { ancestorPenaltyWeight: -0.1 })).toThrow(RangeError);
+    expect(() => reconcileVectorGraph(docs, graph, { ancestorPenaltyWeight: 1.5 })).toThrow(RangeError);
   });
 });
 

@@ -79,6 +79,8 @@ export interface LateChunkingConfig {
   readonly excludePhases?: readonly string[];
   readonly excludeKinds?: readonly string[];
   readonly skipRootToRootPairs?: boolean;
+  readonly orphanBoost?: number;
+  readonly ancestorPenaltyWeight?: number;
   readonly highSimThreshold?: number;
   readonly warnSimThreshold?: number;
   readonly shallowLinkThreshold?: number;

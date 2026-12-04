@@ -35,10 +35,12 @@ interface CheckArgs {
   probe?: "late-chunking";
   python?: string;
   model?: string;
+  orphanBoost?: number;
+  ancestorPenaltyWeight?: number;
 }
 
 const USAGE =
-  "check --root --source --target --rev --base --history --mode --glob --no-whitelist --include-state --pep-headers --doc-ext --freshness --match-backticks --probe --python --model --format --up-to --strict";
+  "check --root --source --target --rev --base --history --mode --glob --no-whitelist --include-state --pep-headers --doc-ext --freshness --match-backticks --probe --python --model --orphan-boost --ancestor-penalty --format --up-to --strict";
 
 function parseArgs(argv: readonly string[]): CheckArgs {
   const args: CheckArgs = {
@@ -138,6 +140,24 @@ function parseArgs(argv: readonly string[]): CheckArgs {
       case "--model":
         args.model = next("--model");
         break;
+      case "--orphan-boost": {
+        const raw = next("--orphan-boost");
+        const parsed = Number(raw);
+        if (raw.trim() === "" || !Number.isFinite(parsed) || parsed <= 0) {
+          throw new Error("--orphan-boost requires a finite positive number");
+        }
+        args.orphanBoost = parsed;
+        break;
+      }
+      case "--ancestor-penalty": {
+        const raw = next("--ancestor-penalty");
+        const parsed = Number(raw);
+        if (raw.trim() === "" || !Number.isFinite(parsed) || parsed < 0 || parsed > 1) {
+          throw new Error("--ancestor-penalty requires a finite number in [0, 1]");
+        }
+        args.ancestorPenaltyWeight = parsed;
+        break;
+      }
       case "--format": {
         const value = next("--format");
         if (value !== "text" && value !== "json") throw new Error("--format requires text|json");
@@ -168,7 +188,12 @@ function parseArgs(argv: readonly string[]): CheckArgs {
     }
   }
   if (args.rev !== undefined && args.target !== undefined) throw new Error("--rev and --target are mutually exclusive");
-  for (const [flag, value] of [["--python", args.python], ["--model", args.model]] as const) {
+  for (const [flag, value] of [
+    ["--python", args.python],
+    ["--model", args.model],
+    ["--orphan-boost", args.orphanBoost],
+    ["--ancestor-penalty", args.ancestorPenaltyWeight],
+  ] as const) {
     if (value !== undefined && args.probe === undefined) throw new Error(`${flag} requires --probe late-chunking`);
   }
   if (args.matchBackticks && !args.freshness) throw new Error("--match-backticks requires --freshness");
@@ -192,6 +217,8 @@ async function useProbePlugin(
     reactor.use(lateChunkingProbePlugin, {
       ...(args.python === undefined ? {} : { pythonPath: args.python }),
       ...(args.model === undefined ? {} : { model: args.model }),
+      ...(args.orphanBoost === undefined ? {} : { orphanBoost: args.orphanBoost }),
+      ...(args.ancestorPenaltyWeight === undefined ? {} : { ancestorPenaltyWeight: args.ancestorPenaltyWeight }),
     });
     return false;
   } catch {
