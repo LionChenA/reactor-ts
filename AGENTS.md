@@ -6,6 +6,13 @@
 - **包与目录组织（极轻 Bun Workspaces）**：`packages/core`（`@reactor/core` 纯 TS 零平台 API，唯一 pin `cordis`）、`packages/builtins`（`@reactor/builtins` 轻量零重依赖内置插件）、`packages/cli`（薄壳）；**异构运行时或重依赖插件单列 `packages/<name>`**；课程评测数据集与论文外置，不混入本仓；`docs/` 受 V1.2 `git-reactor` 治理（`reactor: true`），`.wayfinder/` 为本地决策追踪器（不写 `reactor: true`）。
 - **硬护栏**：严禁插件与 CLI 直接 `import "cordis"`；严禁在 `packages/core/src` 引入平台 API；未经当前会话用户明确指令严禁执行 `git commit`。
 
+## GitHub Workflow
+
+GitHub Issues and pull requests drive task and decision tracking for this repository:
+
+- New tasks and decisions go to GitHub Issues (labels `type:feature` / `type:bug` / `type:design` / `type:chore`); `.wayfinder/` is archived historical context — do not open new tickets there.
+- Never push directly to `main`. Branch from `main` as `feat|fix|docs|chore/<issue-id>-<slug>`, open a PR linked to its issue (`Closes #<id>`), wait for green CI, and land changes via squash merge.
+
 <!-- git-reactor:begin -->
 ## git-reactor Workspace Governance
 
