@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run typecheck
+
+      - run: bun test
+
+      - name: Architecture boundary check
+        run: |
+          if grep -rnE "from ['\"]cordis['\"]|import ['\"]cordis['\"]" \
+              packages/builtins/src packages/cli/src packages/probe-late-chunking/src --include='*.ts'; then
+            echo "::error::direct cordis import below the @reactor/core boundary"
+            exit 1
+          fi
+          if grep -rnE "from ['\"]node:|from ['\"](fs|path|os|child_process|process|url|crypto)['\"]|(^|[^[:alnum:]_])Bun\." \
+              packages/core/src --include='*.ts'; then
+            echo "::error::platform API import inside @reactor/core"
+            exit 1
+          fi
