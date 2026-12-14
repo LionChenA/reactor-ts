@@ -3,8 +3,9 @@ id: WF-MAP-01
 title: reactor-core 极简微内核与 reactor-cw 切片架构地图
 labels:
   - wayfinder:map
-status: open
+status: closed
 created: 2026-11-27
+closed: 2026-12-13
 ---
 # reactor-core 极简微内核与 reactor-cw 切片架构地图
 
@@ -33,9 +34,12 @@ created: 2026-11-27
 - [核心领域模型与术语表](./tickets/WF-03-core-domain-model-and-glossary.md)：采用路线 3「原版 pin 死 `cordis@4.0.0-rc.14` + 安全薄门面 + 全插件驱动（图/账本/白名单/策略均作标准插件）」；底板仅保留 4 项纯类型原语（`Node`、`Location`、开放 `rel: string` 的 `Edge`、`Diagnostic`），严格分离 `Plugin Graph` 与 `Data Graph`；范式指南已持久化为 [R-02](../docs/research/R-02-plugin-driven-microkernel-paradigm.md)，内核架构规格已持久化为 [S-01](../docs/specs/S-01-reactor-core-microkernel.md)（术语速查见 [GLOSSARY.md](../docs/GLOSSARY.md)）。
 - [极简微内核 Cordis 魔改与裁剪方案](./tickets/WF-04-minimal-microkernel-cordis-tailoring.md)：收口 [S-01](../docs/specs/S-01-reactor-core-microkernel.md) 全部接口契约——统一函数式 `definePlugin` + `ctx.provide`/`ctx.effect`（`ReactorService` 延后）；输入/输出彻底对称（外置不可变 `Snapshot` Input Adapter 产出通用 `RunInput` ⇄ 3 阶段纯只读管道 `filter → extract → analyze` ⇄ 通用 `RunResult` + 外置 `Renderer` 适配插件，显式磁盘写操作外置）；`boot()`、`load()`、前 2 阶段与 `render()` Fail-Fast，`analyze` 阶段按插件隔离转为 `Diagnostic`。至此本图全部内核架构决策票已闭环，规格已可直接开工。
 
-## Not yet specified
+## Closure & Next-Stage Handoff（2026-12-13 收官衔接）
 
-- **`docs/premises/P-01..P-06` 逐条审定与去粗取精**：当前 6 份前提草案保留了 7 个 `[?...]` 空洞并维持 `phase: exploring`，需结合内核设计推进由人类逐条复核并剔除任何隐性过度 claim 或过早设计，再决定何时收敛为 `stone`。
+- **Map #1 终点已达成关闭**：微内核规格 [`S-01`](../docs/specs/S-01-reactor-core-microkernel.md) 与术语表 [`GLOSSARY.md`](../docs/GLOSSARY.md) 已冻结闭环；早期 ISA407 课程切片（对应历史范围外子票 `WF-05`、`WF-06`）亦已独立完成结项。
+- **前提体系与后续路线已转入 `docs/` 统一追踪**（全景导航见 [`docs/README.md`](../docs/README.md)）：
+  - 核心前提 [`P-01..P-08`](../docs/premises/P-03-rq.md) 已于 2026-12-13 全部审定清零开放空洞（确立自然语言编程状态机 Linter 北极星、Day-0 相伴成长、双版本哈希水位线与方案 3 事件边界闭合、按需 `^slug-id` 块级寻址及三处插件扩展接缝）。
+  - 后续工程路线与执行计划统一由 [`I-01 · M1 Demo 最小闭环与 M1–M4 演进计划`](../docs/issues/I-01-demo-mvp-and-evolution-roadmap.md) 与 [`I-03 · M1 落地执行与自举交接 Todo 清单`](../docs/issues/I-03-m1-execution-and-cutover-plan.md) 承接；远期慢轨密度门控与 `Lean` 等高阶形式化核心特性分别留存于 [`Q-01`](../docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md) 与 [`Q-02`](../docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md)。
 
 ## Out of scope
 

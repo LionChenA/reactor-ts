@@ -10,9 +10,9 @@ depends_on:
   - R-01
   - R-02
 ack:
-  P-03: 6b218a488c3121d6
-  P-04: 4f3a48157f9b606a
-  P-06: 4f39f21fe1be9532
+  P-03: 5df2b06b4ce7c324
+  P-04: 889ab5e1a300b10d
+  P-06: e890fc025f4c0ce8
   R-01: b7084f831c1cc481
   R-02: 5a740e8947c272be
 ---

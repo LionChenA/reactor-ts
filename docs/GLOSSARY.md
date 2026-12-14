@@ -88,7 +88,10 @@ export interface RunResult {
 - **门禁与退出码策略**：底板践行「只宣称并履行提醒义务」，仅传递 `Diagnostic`；由 CLI 壳层或策略插件决定哪些 `Diagnostic` 返回非零退出码。
 - **语义 Linter / NLP 探头、数据源（Git/FS）、双模渲染与高阶方法论**（四相本体、规则算子、SQLite、形式化验证等）：全部外置为插件。
 
-## 4. 与前提草案（`docs/premises/P-01..P-06`）的衔接说明
+## 4. 与前提体系（`docs/premises/P-01..P-08`）的映射与衔接说明
 
-- `docs/premises/P-01..P-06` 当前仍刻意保持 `phase: exploring` 与显式 `[?...]` 空洞，等待人类逐条审定，本术语表不越权将其升级为 `stone`。
-- 备注供审定 `P-06` 时参考：随着“原版 Cordis + 薄门面 + 万物皆插件”拍板，`[?P06-EXIT-POLICY]` 已在架构层自然收口——底板零退出码逻辑，退出码策略 100% 归属 CLI/策略插件。
+- **上层状态机概念与核心四原语的零膨胀映射**：
+  - `P-03 / P-07` 定义的**自然语言状态（Intentional State / Index Graph）**在内核中对应 `Node.kind: "doc"`；**可执行状态（Executable State）**对应物理分类标签 `Node.kind: "state"`（零额外内核概念）。
+  - `P-08` 拍板的**按需 `^slug-id` 块级寻址**直接承载于 `Location.anchor`（如 `#^slug-id`），五类可插拔关系词表（`basis / anchors / plans / supersedes / mentions`）直接承载于开放字符串 `Edge.rel: string`。
+  - `P-07` 拍板的**外置双版本哈希水位线 `(base_doc, base_code)`、块摘要账本与方案 3 闭合检查**均完全归属外置插件与 CLI 模式，底板保持 100% 纯只读、零退出码硬编码。
+- **相态边界纪律**：`docs/premises/P-01..P-08` 的全部开放空洞已于 2026-12-13 审定清零，现阶段统一维持 `phase: exploring`，待 `I-03` M1 自举交接重构时一并切换至新契约体系。
