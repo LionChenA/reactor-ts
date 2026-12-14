@@ -2,6 +2,7 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { definePlugin } from "@reactor/core";
 import type { Node, RunInput, Snapshot } from "@reactor/core";
+import { decodeUtf8OrBinary, normLf, sha256_16 } from "./digest";
 import { isDocUri } from "./doc-extensions";
 
 export interface FsInputConfig {
@@ -11,18 +12,12 @@ export interface FsInputConfig {
   readonly docExtensions?: readonly string[];
 }
 
-const DEFAULT_IGNORE_DIRS: readonly string[] = [
-  ".git",
-  "node_modules",
-  "target",
-  "dist",
-  "archive",
-  ".wayfinder",
-  ".omo",
-];
+const ALWAYS_IGNORE_DIRS: readonly string[] = [".git", ".omo", "node_modules"];
+const DEFAULT_IGNORE_DIRS: readonly string[] = ["target", "dist", "archive", ".wayfinder"];
+const SPECIAL_STATE_URIS = new Set(["reactor.toml", ".reactor/ledger.toml"]);
 
 export function digest16(input: string | Uint8Array): string {
-  return Bun.hash(input).toString(16).padStart(16, "0");
+  return sha256_16(typeof input === "string" ? normLf(input) : input);
 }
 
 // ponytail: prunes ignored dirs at descent time — a full walk descended into target/.git/node_modules
@@ -46,23 +41,22 @@ async function walkFiles(rootDir: string, ignore: ReadonlySet<string>): Promise<
 
 // ponytail: reads every kept file at load time to compute digests, so readContent never touches disk.
 export async function loadFsRunInput(config: FsInputConfig): Promise<RunInput> {
-  const ignore = new Set(config.ignoreDirs ?? DEFAULT_IGNORE_DIRS);
+  const ignore = new Set([...ALWAYS_IGNORE_DIRS, ...(config.ignoreDirs ?? DEFAULT_IGNORE_DIRS)]);
+  const includeState = config.includeState === true;
   const paths = await walkFiles(config.rootDir, ignore);
   const contentByUri = new Map<string, string>();
   const nodes: Node[] = [];
   for (const uri of paths) {
     const isDoc = isDocUri(uri, config.docExtensions);
-    if (!isDoc && config.includeState !== true) continue;
-    const abs = join(config.rootDir, uri);
-    // Taste #7: state digests hash raw bytes — a lossy UTF-8 decode would give distinct binaries equal digests.
-    if (isDoc) {
-      const text = await Bun.file(abs).text();
-      contentByUri.set(uri, text);
-      nodes.push({ uri, kind: "doc", digest: digest16(text) });
-    } else {
-      const bytes = await Bun.file(abs).bytes();
-      contentByUri.set(uri, new TextDecoder().decode(bytes));
-      nodes.push({ uri, kind: "state", digest: digest16(bytes) });
+    const keepNode = isDoc || includeState;
+    if (!keepNode && !SPECIAL_STATE_URIS.has(uri)) continue;
+    const bytes = await Bun.file(join(config.rootDir, uri)).bytes();
+    const decoded = decodeUtf8OrBinary(bytes);
+    if (!decoded.isBinary && decoded.text !== undefined) {
+      contentByUri.set(uri, decoded.text);
+    }
+    if (keepNode) {
+      nodes.push({ uri, kind: isDoc ? "doc" : "state", digest: decoded.digest });
     }
   }
   const snapshot: Snapshot = {
@@ -76,6 +70,9 @@ export async function loadFsRunInput(config: FsInputConfig): Promise<RunInput> {
 export const fsInputPlugin = definePlugin<FsInputConfig>({
   name: "input-fs",
   apply(ctx, config) {
-    ctx.input.register("fs", () => loadFsRunInput(config));
+    const cleanup = ctx.input.register("fs", () => loadFsRunInput(config));
+    ctx.effect(() => () => {
+      cleanup();
+    });
   },
 });
