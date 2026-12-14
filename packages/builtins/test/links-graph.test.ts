@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { createMemorySnapshot, definePlugin } from "@reactor/core";
-import type { Node, ReactorHost } from "@reactor/core";
+import type { Edge, Node, ReactorHost } from "@reactor/core";
 import {
   createGraphService,
   docLinksExtractorPlugin,
   fsInputPlugin,
   graphServicePlugin,
 } from "@reactor/builtins";
-import type { GraphService } from "@reactor/builtins";
+import type { GraphService, GraphServiceConfig } from "@reactor/builtins";
 import { makeRepo, runPipeline, startReactor } from "./helpers";
 
 const A_CONTENT = `---
@@ -230,5 +230,36 @@ describe("graphServicePlugin", () => {
     } finally {
       await host.dispose();
     }
+  });
+
+  test("getNode, nodes, edges, ensureIndexed, and Location-aware neighbors", () => {
+    const g = createGraphService();
+    const ns: Node[] = [node("docs/a.md"), node("docs/b.md"), { uri: "src/auth.ts", kind: "state", digest: "s1" }];
+    const es: Edge[] = [
+      { from: { uri: "docs/a.md", anchor: "^c1" }, to: { uri: "docs/b.md", anchor: "^b1" }, kind: "doc-doc", rel: "basis" },
+      { from: { uri: "docs/b.md", anchor: "^b1" }, to: { uri: "docs/a.md", anchor: "^c1" }, kind: "doc-doc", rel: "mentions" },
+      { from: { uri: "docs/a.md", anchor: "^c2" }, to: { uri: "src/auth.ts" }, kind: "doc-state", rel: "anchors" },
+    ];
+    g.ensureIndexed(ns, es); g.ensureIndexed(ns, es);
+    expect([g.getNode("docs/a.md")?.uri, g.getNode("z"), g.nodes().length, g.edges().length]).toEqual(["docs/a.md", undefined, 3, 3]);
+    expect([g.neighbors("docs/a.md#^c1", "out").map((e) => e.rel), g.neighbors({ uri: "docs/a.md", anchor: "#^c1" }, "in").map((e) => e.rel), g.neighbors({ uri: "docs/a.md", anchor: "^c1" }, "both", ["basis"]).map((e) => e.rel)]).toEqual([["basis"], ["mentions"], ["basis"]]);
+    expect([g.neighbors("docs/a.md", "both").length, g.neighbors("src/auth.ts", "in").map((e) => e.from.anchor)]).toEqual([3, ["^c2"]]);
+  });
+
+  test("basis/supersedes cycles, block-anchors, state-link toggle, code-todo, and effect teardown", async () => {
+    const doc = (uri: string, content?: string, blocks?: readonly string[]): Node => ({ uri, kind: "doc", digest: `d-${uri}`, ...(content ? { content } : {}), ...(blocks ? { meta: { blocks } } : {}) });
+    const run = async (es: readonly Edge[], cfg: GraphServiceConfig = {}, drop = false) => {
+      let off: (() => void) | undefined;
+      const host = await startReactor((h) => { h.use(definePlugin({ name: "e", apply(ctx) { ctx.stage.extract(() => es); } }), undefined); off = h.use(graphServicePlugin, cfg); });
+      if (drop) off?.();
+      try { return await host.run({ snapshot: createMemorySnapshot([doc("a.md", "X ^x\n"), doc("b.md", undefined, ["y"]), doc("c.md", "C\n"), doc("docs/a.md", "Ok ^c1\n```\nFake ^nonexistent\n```\n")]) }); } finally { await host.dispose(); }
+    };
+    const todo = (uri: string, anchor: string | undefined, lineStart: number): Edge => ({ from: anchor ? { uri, anchor } : { uri }, to: { uri: "src/app.ts", lineStart, lineEnd: lineStart }, kind: "doc-state", rel: "plans", meta: { origin: "code-todo" } });
+    const r1 = await run([{ from: { uri: "a.md", anchor: "^x" }, to: { uri: "b.md", anchor: "^y" }, kind: "doc-doc", rel: "basis" }, { from: { uri: "b.md", anchor: "^y" }, to: { uri: "a.md", anchor: "^x" }, kind: "doc-doc", rel: "basis" }, { from: { uri: "c.md" }, to: { uri: "docs/a.md", anchor: "^nonexistent" }, kind: "doc-doc", rel: "basis" }, { from: { uri: "c.md" }, to: { uri: "docs/a.md", anchor: "^c1" }, kind: "doc-doc", rel: "basis" }, edge("c.md", "src/missing.ts", "anchors", "doc-state"), todo("docs/a.md", "^missing", 12), todo("ghost.md", undefined, 20)]);
+    expect(r1.diagnostics.filter((d) => d.code === "graph/cycle" && d.level === "error")).toHaveLength(1);
+    expect(r1.diagnostics.filter((d) => d.code === "graph/broken-anchor")).toEqual([expect.objectContaining({ level: "error", at: { uri: "c.md" }, related: [{ uri: "docs/a.md" }] }), expect.objectContaining({ level: "error", at: { uri: "src/app.ts", lineStart: 12, lineEnd: 12 }, related: [{ uri: "docs/a.md" }] })]);
+    expect(r1.diagnostics.filter((d) => d.code === "graph/broken-link")).toEqual([expect.objectContaining({ level: "error", at: { uri: "src/app.ts", lineStart: 20, lineEnd: 20 }, related: [{ uri: "ghost.md" }] })]);
+    expect((await run([edge("c.md", "src/missing.ts", "anchors", "doc-state")], { checkBrokenStateLinks: true })).diagnostics.map((d) => d.code)).toEqual(["graph/broken-link"]);
+    expect([(await run([edge("a.md", "b.md", "supersedes"), edge("b.md", "a.md", "supersedes")])).diagnostics.map((d) => d.code), (await run([edge("a.md", "b.md", "supersedes"), edge("b.md", "a.md", "supersedes")], {}, true)).diagnostics]).toEqual([["graph/cycle"], []]);
   });
 });
