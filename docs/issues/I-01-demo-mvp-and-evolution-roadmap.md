@@ -1,22 +1,15 @@
 ---
 reactor: true
-id: I-01
 kind: issue
 subkind: plan
 state: open
 phase: exploring
-depends_on:
-  - P-03
-  - P-06
-  - P-07
-  - P-08
-  - Q-01
-  - Q-02
 ---
 # I-01 · 已拍板路线图：M1 Demo 最小闭环与 M1–M4 演进计划
 
-> **定位**：本路线图在 2026-12-13 探索与规划会话中由人类正式拍板定稿，确立 `reactor-ts` 的 **M1 Demo 最小可用闭环** 与 **M1–M4 分期演进计划**。
+> **定位**：本路线图在 2026-12-13 探索与规划会话中由人类正式拍板定稿，确立 `reactor-ts` 的 **M1 Demo 最小可用闭环** 与 **M1–M4 分期演进计划**。 ^7e4a90
 > **会话边界**：2026-12-13 会话仅完成概念探索、前提文档设计与计划编排；具体的文档内化迁移、代码构建测试、全局工具编译、旧版 `git-reactor` 清理与现行文档新语法重构统一排入后续执行工单 `I-03` 按序推进。
+> 上游基线：[basis:: [[P-03-rq#^a3f109]]] · [basis:: [[P-06-constraint#^c6d318]]] · [basis:: [[P-07-state-index-model#^4c19a0]]] · [basis:: [[P-08-index-spectrum-block-and-evolution#^8e5b24]]] · [basis:: [[Q-01-dual-density-lifecycle-and-code-as-restatement#^5a1d70]]] · [basis:: [[Q-02-anti-friction-cascade-cutoff-and-rule-operators#^6c8f13]]]
 
 ## 1. 已锁定的架构与范围前提
 

@@ -1,7 +1,11 @@
+version = 1
+
 [cohesion]
 enabled = true
 max_doc_lines = 160
 max_paragraph_sentences = 5
 
 [aliases]
-# custom = "packages/custom/src"
+core = "packages/core/src"
+builtins = "packages/builtins/src"
+cli = "packages/cli/src"

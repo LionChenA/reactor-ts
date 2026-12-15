@@ -1,10 +1,8 @@
 ---
 reactor: true
-id: P-05
 kind: premise
 subkind: preference
 phase: exploring
-depends_on: []
 ---
 # P-05 · 价值偏好与形态取向
 

@@ -1,24 +1,12 @@
 ---
 reactor: true
-id: S-01
 kind: spec
 phase: exploring
-depends_on:
-  - P-03
-  - P-04
-  - P-06
-  - R-01
-  - R-02
-ack:
-  P-03: 5df2b06b4ce7c324
-  P-04: 889ab5e1a300b10d
-  P-06: e890fc025f4c0ce8
-  R-01: b7084f831c1cc481
-  R-02: 5a740e8947c272be
 ---
 # S-01 · `@reactor/core` 极简微内核架构规格
 
-> 本规格定义极简微内核的范式选型、输入/输出对称契约（`Snapshot` Input Adapter ⇄ 三阶段纯计算管道 ⇄ `RunResult` + `Renderer`）、门面 API 与异常隔离规则（零接口空洞，术语表见 `docs/GLOSSARY.md`）。
+> 本规格定义极简微内核的范式选型、输入/输出对称契约（`Snapshot` Input Adapter ⇄ 三阶段纯计算管道 ⇄ `RunResult` + `Renderer`）、门面 API 与异常隔离规则（零接口空洞，术语表见 `docs/GLOSSARY.md`）。 ^s01f10
+> 上游基线：[basis:: [[P-03-rq#^a3f109]]] · [basis:: [[P-04-philosophy#^b4e201]]] · [basis:: [[P-06-constraint#^c6d318]]] · [basis:: [[R-01-cordis-v4-bun-compatibility#^1f7c32]]] · [basis:: [[R-02-plugin-driven-microkernel-paradigm#^2d9a45]]]
 > 因上游前提 `P-03` / `P-04` / `P-06` 尚在 `phase: exploring` 待人类逐条审定，本规格按单调性门禁暂保持 `phase: exploring`，待前提升 `stone` 后一并锁定。
 
 ## 1. 架构选型、否决项与可逆退路
@@ -29,7 +17,7 @@ ack:
 
 ## 2. 共享数据词汇表（4 原语 + 对称输入 `RunInput` / 输出 `RunResult`）
 
-`@reactor/core` 仅承载跨插件互通必需的纯 TypeScript 数据契约（零 I/O、零领域假设）：
+`@reactor/core` 仅承载 `Node`、`Location`、`Edge`、`Diagnostic` 四项纯数据原语与对称的 `Snapshot`、`ChangeSet`、`RunInput`、`RunResult` 只读数据接口（零 I/O、零领域假设）[anchors:: [types.ts](core/types.ts#L7-L62)] ^s01a01
 
 ```ts
 export interface Node {
@@ -112,25 +100,18 @@ export function createReactor(): ReactorHost; // use / isolate / boot / load / r
 1. **依赖防火墙**：Any plugin running on `@reactor/core` must import runtime and type APIs exclusively from `@reactor/core` and must not import `"cordis"` directly.
 2. **零平台与零业务侵入**：`@reactor/core` must not call filesystem, Git subprocess, `Bun.*`, `node:*`, or `process.exit()` APIs, and must not hardcode opt-in syntax, phase ontologies, or exit-code policies.
 3. **双图严格正交**：Plugins must treat repository `.md` and code files strictly as `Node[]` in the Data Graph and must not register documents as Cordis Fibers.
-4. **屏蔽 `R-01` 三处 v4 锋利边缘**：`definePlugin()` must reject plain-object and bare-async-function returns at type and runtime boundaries; `boot()` must assert every registered plugin Fiber has reached `ACTIVE` and fail fast on any non-`ACTIVE` Fiber with exact state diagnostics.
-5. **隔离域替代副本沙箱**：Multi-profile or ablation runs must isolate service instances and registries via `host.isolate()` without creating disk workspace copies; plugin-level `ctx.isolate()` isolates services only and fails fast on `input` / `stage` / `renderer` registration.
+4. **屏蔽 `R-01` 三处 v4 锋利边缘**：`validateReturned` 在运行期拒绝插件返回普通对象或裸 `AsyncFunction`（抛 `ReactorPluginReturnError`），仅允许 `undefined`、`null`、同步 `Cleanup` 函数或它们的 Promise [anchors:: [validateReturned](core/facade.ts#L48-L57)] ^s01a02
+   `boot()` 等待全部注册 Fiber 稳定后显式断言每个 Fiber 均进入 `FIBER_ACTIVE`，任何 `FAILED` 或非 `ACTIVE`（含缺失/循环 `inject` 导致的 `PENDING`）均立即抛 `ReactorBootError` 或透传 `ReactorPluginReturnError` [anchors:: [boot](core/facade.ts#L93-L110)] ^s01a03
+5. **隔离域替代副本沙箱**：插件级 `ctx.isolate()` 仅隔离服务实例，若在其上注册 `stage`（`filter`/`extract`/`analyze`）、`input` 或 `renderer` 钩子则立即抛 `ReactorBootError` 拒绝未绑定至主执行管道的钩子注册 [anchors:: [makeFailFast](core/context.ts#L66-L93)] ^s01a04
 
 ## 4. 输入/输出对称适配器与三阶段纯只读管道
 
 - **输入端（Input Adapters，管道外）**：FS、Git（`worktree` / `staged` / `rev` + 可选 `base` 与 `history`）或内存适配器通过 `ctx.input.register(name, fn)` 挂接，调用 `host.load(name)` 物化不可变 `RunInput`；测试与脚本也可直接构造 `RunInput` 传入 `host.run(input)`。所有下游插件必须经 `input.snapshot.readContent(uri)` 读取正文，严禁绕过快照偷读磁盘。
-- **三阶段纯只读管道（支持 `run(input, { upTo?: StageName })` 截断）**：进入管道前 Core 先校验 `snapshot` 与可选 `base` 内无重复 `uri`。
-  1. `filter: (nodes, input) => Node[] | Promise<Node[]>` — 按注册顺序串联筛选（显式白名单插件落位于此）。
-  2. `extract: (nodes, input) => Edge[] | Promise<Edge[]>` — 抽取单向出边（多插件累加）。
-  3. `analyze: ({ nodes, edges, input }) => Diagnostic[] | Promise<Diagnostic[]>` — 确定性校验与慢轨语义 Linter 在此产出客观提醒（多插件累加）。
+- **三阶段纯只读管道**：`run()` 先校验 `snapshot` 与可选 `base` 内无重复 `uri`，再按 `filter → extract → analyze` 顺序执行（支持 `upTo` 截断）；`filter` 与 `extract` 抛错走 `ReactorStageError` 立即中止，`analyze` 单插件抛错则隔离收敛为 `core/analyzer-failed`（`level: "warn"`）诊断 [anchors:: [run](core/facade.ts#L127-L169)] ^s01a05
 - **输出端（`Renderer` 适配器，管道外）**：`run()` 始终返回纯数据 `RunResult`；具体终端、Agent 紧凑格式或 JSON 排版一律通过 `ctx.renderer.register(format, fn)` 挂接，由 `host.render(result, format)` 按需调用。显式磁盘写操作与 Git Hooks 触发壳均外置，不进入只读核心。
 
-## 5. 装配期与运行期异常隔离契约
+## 5. 插件开发契约（3 种角色与 6 条硬纪律）
 
-- **装配启动期（`boot()`）· Fail-Fast**：缺失/循环 `inject`（`PENDING`）、已卸载（`DISPOSED`）、重复 `provide`、初始化抛错或非法返回值一律立即抛错中止。
-- **输入加载与数据构建期（`load()` / 重复 `uri` 校验 / `filter` / `extract`）· Fail-Fast**：任一适配器或阶段抛错立即中止本次运行（分别抛 `ReactorInputError` / `ReactorStageError`），防止半残节点或边污染分析。
-- **分析检查期（`analyze`）· 按插件隔离转诊断**：单个分析插件未捕获抛错或慢轨语义探头因缺模型/API 降级时，由 Core 捕获并收敛为带插件标识的 `Diagnostic`（如 `code: "core/analyzer-failed"`、`level: "warn"`），其余健康插件继续执行并入 `RunResult`；退出码仍完全归属 CLI 或策略插件。
-- **渲染期（`render(result, format)`）· Fail-Fast**：所请求格式未注册或渲染插件抛错时抛 `ReactorRenderError` 交由 CLI 壳层处理。
-
-## 6. 插件开发契约（3 种角色与 6 条硬纪律）
-
-所有业务能力统一以 **Service 插件**、**Adapter / Stage 插件**（挂接 `input` / `stage` / `renderer` 插座）、**Preset 插件**（零业务装配包）三种形态挂载（详见 `R-02`），严守 6 条纪律：① 依赖全显式走 `inject`；② 外部资源与注册必走 `ctx.effect()` 可逆清理；③ 插件间仅靠共享原语或显式 `Service` 协作；④ 通过开关测试（慢轨探头缺依赖静默降级 `exit 0`）；⑤ `apply` 期微秒级接线、重 I/O 推迟至 `load` / `run`；⑥ 禁调 `process.exit()`、禁改 `process.cwd()`、禁绕过 `Snapshot` 偷读磁盘与裸写 `console.log`。
+所有业务能力统一以 **Service 插件**、**Adapter / Stage 插件**（挂接 `input` / `stage` / `renderer` 插座）、**Preset 插件**（零业务装配包）三种形态挂载（详见 `R-02`）：
+- ① 依赖全显式走 `inject`；② 外部资源与注册必走 `ctx.effect()` 可逆清理；③ 插件间仅靠共享原语或显式 `Service` 协作；
+- ④ 通过开关测试（慢轨探头缺依赖静默降级 `exit 0`）；⑤ `apply` 期微秒级接线、重 I/O 推迟至 `load` / `run`；⑥ 禁调 `process.exit()`、禁改 `process.cwd()`、禁绕过 `Snapshot` 偷读磁盘与裸写 `console.log`。
