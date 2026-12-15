@@ -97,13 +97,14 @@ async function runM1WorkspaceSmoke(rootDir: string, source: "git" | "fs", includ
 
 test("reactor-ts workspace: useM1Preset agrees across git and fs on 16-hex doc digests with zero in-flight errors", async () => {
   const [gitRun, fsRun] = await Promise.all([
-    runM1WorkspaceSmoke(WORKSPACE_ROOT, "git", false),
-    runM1WorkspaceSmoke(WORKSPACE_ROOT, "fs", false),
+    runM1WorkspaceSmoke(WORKSPACE_ROOT, "git", true),
+    runM1WorkspaceSmoke(WORKSPACE_ROOT, "fs", true),
   ]);
   expect(gitRun.docPairs.length).toBeGreaterThan(0);
   expect(gitRun.docPairs).toEqual(fsRun.docPairs);
   expect(gitRun.digests.every((digest) => /^[0-9a-f]{16}$/.test(digest))).toBe(true);
   expect(gitRun.errors).toEqual([]);
+  expect(fsRun.errors).toEqual([]);
   expect(gitRun.renderedJson.ok).toBe(true);
 });
 
@@ -116,5 +117,6 @@ test.skipIf(!existsSync(AGENT_REACTOR_ROOT))("agent-reactor: useM1Preset agrees 
   expect(gitRun.docPairs).toEqual(fsRun.docPairs);
   expect(gitRun.digests.every((digest) => /^[0-9a-f]{16}$/.test(digest))).toBe(true);
   expect(gitRun.errors).toEqual([]);
+  expect(fsRun.errors).toEqual([]);
   expect(gitRun.renderedJson.ok).toBe(true);
 });
