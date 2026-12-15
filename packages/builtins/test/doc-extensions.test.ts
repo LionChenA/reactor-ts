@@ -164,7 +164,7 @@ describe("gitInputPlugin docExtensions", () => {
       const input = await host.load("git");
       const bend = input.snapshot.nodes.find((n) => n.uri === ".reactor/laws/PROOF.bend");
       expect(bend?.kind).toBe("state");
-      expect(bend?.digest).toMatch(/^[0-9a-f]{40}$/);
+      expect(bend?.digest).toMatch(/^[0-9a-f]{16}$/);
       expect(await input.snapshot.readContent(".reactor/laws/PROOF.bend")).toBe(LAW);
     } finally {
       await host.dispose();

@@ -2,10 +2,11 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { ReactorInputError } from "@reactor/core";
+import { createReactor, ReactorInputError } from "@reactor/core";
 import type { RunInput, RunResult } from "@reactor/core";
 import { docLinksExtractorPlugin, gitInputPlugin, loadGitRunInput } from "@reactor/builtins";
 import type { GitInputConfig } from "@reactor/builtins";
+import { sha256_16 } from "../src/digest";
 import { makeRepo, startReactor } from "./helpers";
 
 const V_A = "---\nreactor: true\nid: S\n---\n\nA links [[head-only.md]]\n";
@@ -105,7 +106,7 @@ test("staged snapshot reads the indexed blob, keeping deleted files until staged
   expect(specWikilink(result)).toBe("docs/staged-only.md");
 });
 
-test("rev snapshot reads the committed blob and its digest equals the exact Git OID", async () => {
+test("rev snapshot reads committed blob and assigns 16-hex sha256_16 digest", async () => {
   const dir = await makeGitRepo();
   const { input, result } = await runGitPipeline(dir, { target: { rev: "HEAD" } });
   expect(urisOf(input)).toContain("docs/deleted.md");
@@ -113,12 +114,11 @@ test("rev snapshot reads the committed blob and its digest equals the exact Git 
   expect(await input.snapshot.readContent("docs/spec.md")).toBe(V_A);
   expect(specWikilink(result)).toBe("docs/head-only.md");
   const spec = input.snapshot.nodes.find((node) => node.uri === "docs/spec.md");
-  const headOid = (await git(dir, ["rev-parse", "HEAD:docs/spec.md"])).trim();
-  expect(spec?.digest).toBe(headOid);
+  expect(spec?.digest).toBe(sha256_16(V_A));
   expect(input.snapshot.meta).toEqual({ origin: "git-rev", rev: "HEAD" });
 });
 
-test("unmodified files share one 40-hex Git Blob OID across worktree, staged, and rev snapshots", async () => {
+test("unmodified files share one 16-hex sha256_16 digest across worktree, staged, and rev snapshots", async () => {
   const dir = await makeGitRepo();
   const worktree = await runGitPipeline(dir);
   const staged = await runGitPipeline(dir, { target: "staged" });
@@ -126,15 +126,13 @@ test("unmodified files share one 40-hex Git Blob OID across worktree, staged, an
   const digestOf = (input: RunInput, uri: string): string | undefined =>
     input.snapshot.nodes.find((node) => node.uri === uri)?.digest;
   const stable = digestOf(worktree.input, "docs/stable.md");
-  expect(stable).toMatch(/^[0-9a-f]{40}$/);
+  expect(stable).toMatch(/^[0-9a-f]{16}$/);
   expect(stable).toBe(digestOf(staged.input, "docs/stable.md"));
   expect(stable).toBe(digestOf(rev.input, "docs/stable.md"));
   const specWorktree = digestOf(worktree.input, "docs/spec.md");
-  expect(specWorktree).toBe((await git(dir, ["hash-object", "docs/spec.md"])).trim());
-  const headOid = (await git(dir, ["rev-parse", "HEAD:docs/spec.md"])).trim();
-  expect(specWorktree).not.toBe(headOid);
-  const indexLine = (await git(dir, ["ls-files", "-s", "docs/spec.md"])).trim();
-  expect(digestOf(staged.input, "docs/spec.md")).toBe(indexLine.split(" ")[1]);
+  expect(specWorktree).toBe(sha256_16(V_C));
+  expect(specWorktree).not.toBe(sha256_16(V_A));
+  expect(digestOf(staged.input, "docs/spec.md")).toBe(sha256_16(V_B));
   expect(worktree.input.snapshot.meta).toEqual({ origin: "git-worktree" });
   expect(staged.input.snapshot.meta).toEqual({ origin: "git-staged" });
 });
@@ -197,7 +195,55 @@ test("non-git directory fails fast with ReactorInputError naming the root", asyn
 
 test("an explicit unknown rev fails fast instead of degrading", async () => {
   const dir = await makeGitRepo();
-  const error = await loadGitRunInput({ rootDir: dir, target: { rev: "no-such-rev" } }).catch((e: unknown) => e);
+  const error = await loadGitRunInput({ rootDir: dir, target: { rev: "deadbeef-nonexistent-rev" } }).catch((e: unknown) => e);
   expect(error).toBeInstanceOf(ReactorInputError);
-  expect((error as Error).message).toContain("no-such-rev");
+  if (error instanceof Error) {
+    expect(error.message).toContain("deadbeef-nonexistent-rev");
+  }
+});
+
+test("Day-0 unborn HEAD returns empty base.nodes for worktree and staged without throwing", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "reactor-git-unborn-"));
+  gitRepo = dir;
+  await git(dir, ["init"]);
+  await write(dir, "docs/staged.md", "# Staged\r\n");
+  await git(dir, ["add", "docs/staged.md"]);
+  await write(dir, "docs/untracked.md", "# Untracked\n");
+  await write(dir, ".reactor/ledger.toml", "version = 1\r\n");
+
+  const wt = await loadGitRunInput({ rootDir: dir, target: "worktree", base: { rev: "HEAD" } });
+  expect(wt.base?.nodes).toEqual([]);
+  expect(wt.snapshot.nodes.map((n) => n.uri)).toEqual(["docs/staged.md", "docs/untracked.md"]);
+  expect(await wt.snapshot.readContent(".reactor/ledger.toml")).toBe("version = 1\n");
+
+  const staged = await loadGitRunInput({ rootDir: dir, target: "staged", base: { rev: "HEAD" } });
+  expect(staged.base?.nodes).toEqual([]);
+  expect(staged.snapshot.nodes.map((n) => n.uri)).toEqual(["docs/staged.md"]);
+});
+
+test("includeState=false preserves reactor.toml and .reactor/ledger.toml readContent and disposal unregisters git", async () => {
+  const dir = await makeGitRepo();
+  await write(dir, "reactor.toml", "version = 1\r\n");
+  await write(dir, ".reactor/ledger.toml", "base_doc_tree = \"1234\"\r\n");
+  await git(dir, ["add", "reactor.toml", ".reactor/ledger.toml"]);
+  await git(dir, ["commit", "-m", "ledger"]);
+
+  for (const target of ["worktree", "staged", { rev: "HEAD" }] as const) {
+    const run = await loadGitRunInput({ rootDir: dir, target, includeState: false });
+    expect(run.snapshot.nodes.some((n) => n.uri === "reactor.toml" || n.uri === ".reactor/ledger.toml")).toBe(false);
+    expect(await run.snapshot.readContent("reactor.toml")).toBe("version = 1\n");
+    expect(await run.snapshot.readContent(".reactor/ledger.toml")).toBe("base_doc_tree = \"1234\"\n");
+  }
+
+  const host = createReactor();
+  const dispose = host.use(gitInputPlugin, { rootDir: dir });
+  await host.boot();
+  try {
+    expect((await host.load("git")).snapshot.nodes.length).toBeGreaterThan(0);
+    await dispose();
+    const err = await host.load("git").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ReactorInputError);
+  } finally {
+    await host.dispose();
+  }
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createReactor } from "@reactor/core";
+import { createMemorySnapshot, createReactor } from "@reactor/core";
 import type { RunInput } from "@reactor/core";
 import {
   basicRenderersPlugin,
@@ -8,6 +8,16 @@ import {
   whitelistFilterPlugin,
 } from "@reactor/builtins";
 import { GOVERNED, makeRepo, runPipeline, startReactor, uriList } from "./helpers";
+
+function memSnapshot(entries: Record<string, string>) {
+  const nodes = Object.entries(entries).map(([uri, content]) => ({
+    uri,
+    kind: uri.endsWith(".md") && !uri.startsWith(".reactor/") ? ("doc" as const) : ("state" as const),
+    digest: digest16(content),
+    content,
+  }));
+  return createMemorySnapshot(nodes);
+}
 
 describe("fsInputPlugin", () => {
   test("scans docs deterministically, ignores default dirs, and backs readContent without eager node content", async () => {
@@ -107,6 +117,84 @@ describe("whitelistFilterPlugin", () => {
     const root = await makeRepo(files);
     const result = await runPipeline((host) => host.use(fsInputPlugin, { rootDir: root, includeState: true }));
     expect(uriList(result)).toEqual(["docs/other.md", "governed.md", "malformed.md", "notes/data.bin", "plain.md"]);
+  });
+
+  test("strict boolean reactor: true opt-in rejects string/number booleans and malformed YAML", async () => {
+    const snapshot = memSnapshot({
+      "ok.md": "---\nreactor: true\n---\n# ok\n",
+      "bool-false.md": "---\nreactor: false\n---\n# false\n",
+      "str-false.md": "---\nreactor: \"false\"\n---\n# str-false\n",
+      "str-true.md": "---\nreactor: \"true\"\n---\n# str-true\n",
+      "num-one.md": "---\nreactor: 1\n---\n# one\n",
+      "num-zero.md": "---\nreactor: 0\n---\n# zero\n",
+      "bad-yaml.md": "---\n: bad\n---\n# bad\n",
+    });
+    const host = await startReactor((h) => {
+      h.use(whitelistFilterPlugin, {});
+    });
+    try {
+      const result = await host.run({ snapshot });
+      expect(result.nodes.map((n) => n.uri)).toEqual(["ok.md"]);
+    } finally {
+      await host.dispose();
+    }
+  });
+
+  test("excludes .reactor/ and reactor.toml state nodes by default while preserving snapshot.readContent", async () => {
+    const snapshot = memSnapshot({
+      "docs/ok.md": "---\nreactor: true\n---\n# ok\n",
+      "src/index.ts": "export const x = 1;\n",
+      ".reactor/ledger.toml": "version = 1\n",
+      ".reactor/SKILL.md": "---\nreactor: true\n---\n# skill\n",
+      "reactor.toml": "name = \"demo\"\n",
+    });
+    const host = await startReactor((h) => {
+      h.use(whitelistFilterPlugin, {});
+    });
+    try {
+      const result = await host.run({ snapshot });
+      expect(result.nodes.map((n) => n.uri)).toEqual(["docs/ok.md", "src/index.ts"]);
+      expect(await snapshot.readContent(".reactor/ledger.toml")).toBe("version = 1\n");
+      expect(await snapshot.readContent("reactor.toml")).toBe("name = \"demo\"\n");
+    } finally {
+      await host.dispose();
+    }
+  });
+
+  test("custom excludeStatePrefixes and excludeStateUris override defaults", async () => {
+    const snapshot = memSnapshot({
+      ".reactor/ledger.toml": "version = 1\n",
+      "reactor.toml": "name = \"demo\"\n",
+      "src/app.ts": "export const y = 2;\n",
+    });
+    const host = await startReactor((h) => {
+      h.use(whitelistFilterPlugin, { excludeStatePrefixes: [], excludeStateUris: [] });
+    });
+    try {
+      const result = await host.run({ snapshot });
+      expect(result.nodes.map((n) => n.uri)).toEqual([".reactor/ledger.toml", "reactor.toml", "src/app.ts"]);
+    } finally {
+      await host.dispose();
+    }
+  });
+
+  test("disposing whitelistFilterPlugin unregisters its stage.filter hook", async () => {
+    const snapshot = memSnapshot({
+      "ok.md": "---\nreactor: true\n---\n# ok\n",
+      "plain.md": "# plain\n",
+    });
+    const host = createReactor();
+    const dispose = host.use(whitelistFilterPlugin, {});
+    await host.boot();
+    try {
+      const filtered = await host.run({ snapshot });
+      expect(filtered.nodes.map((n) => n.uri)).toEqual(["ok.md"]);
+      await dispose();
+      const unfiltered = await host.run({ snapshot });
+      expect(unfiltered.nodes.map((n) => n.uri)).toEqual(["ok.md", "plain.md"]);
+    } finally {
+      await host.dispose();
+    }
   });
 });
 

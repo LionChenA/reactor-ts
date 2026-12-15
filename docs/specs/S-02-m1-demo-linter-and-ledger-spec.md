@@ -1,0 +1,70 @@
+---
+reactor: true
+id: S-02
+kind: spec
+phase: exploring
+depends_on:
+  - P-03
+  - P-06
+  - P-07
+  - P-08
+  - S-01
+---
+# S-02 · M1 状态机 Linter 极简头契约、双哈希防漂移账本与 CLI 工程规格
+
+> **定位**：本规格基于 `P-01..P-08` 与冻结微内核 `S-01`，锁定 **M1 Demo 编码与 E2E 验收的四项具体工程契约**（2026-12-13 人类拍板收口，0 开放空洞，作为开发计划 `I-03` 的直接规范基准）。
+
+## 1. 极简头文件系统契约（承接 V1.2 `D-07` & `Q-12` 轻头设计）
+
+遵循“高价值状态与分类特征留 `.md` 热路径轻头、具体追踪与机器细节全入 `.reactor/` dotfolder”的分层原则：
+
+- **`.md` YAML 极简头文件保留项（高信噪比语义标签）**：
+  1. `reactor: true`：显式受控准入开关；
+  2. `phase`：整篇默认生命周期状态（`chaos | exploring | stone | lattice | archived`，省略时默认 `exploring`）；
+  3. **可选高价值分类与通用特征字段**：保留 `kind` 与 `subkind`（如 `premise / model`、`spec`、`question`、`issue` 等角色分类标签，词表由 `.reactor/` 配置开放扩展，不再硬编码枚举锁死，消解 `I-02`），并原生兼容 `tags`、`aliases`、`title`。
+- **从 `.md` 头文件中彻底废除/外置的三项旧负担**：
+  1. **废除头文件必填短 `id`**：直接以仓内规范化相对路径（或唯一文件名干）加 `#^slug-id` 寻址，免除人工维护全局编号表；
+  2. **废除头文件 `depends_on` 数组**：所有关系边回归正文单句行内声明，根治“只改头挂边、正文零融通”的假吸收；
+  3. **废除头文件 `ack:` 哈希字典与派生配置**：双版本水位线、单行块指纹、对账回执及词表规则全部收入 `.reactor/` 目录。
+
+## 2. `.reactor/ledger.toml` 双哈希账本与 `(Δdoc, Δcode)` 并发漂移防线
+
+### 2.1 内容树与单行块摘要水位线（消解 Git Commit SHA 自指死循环）
+
+- 为避免受 Git 跟踪的账本写入“包含自身的当前 Commit SHA”引发哈希死循环，`.reactor/ledger.toml`（按键名字典序稳定排版）存储确定性 **16 位十六进制内容摘要（BLAKE3 或 SHA-256 前缀）**：
+  1. **全局双侧内容树水位线**：`base_doc_tree`（受控 `doc` 集合摘要有序聚合哈希）与 `base_code_tree`（被锚定 `state` 集合摘要有序聚合哈希），附可选只读字段 `parent_git_rev` 记录上次同步时的父 `HEAD` 供历史溯源；
+  2. **边级精准同步表**：对每条活跃强契约边（`basis`）与代码复述边（`anchors`），按 `from -> to` 记录 `{ from_digest, to_digest }`。
+
+### 2.2 四象限状态机与 `(Δdoc, Δcode)` 非预期并发漂移三层防线
+
+对比当前快照与账本基线时，“两侧哈希都变了（`Δdoc ∧ Δcode`）”只代表语法上都被动过，**绝不自动等同于语义已同步**。系统按四象限严格分流，并对并发漂移实施三层拦截：
+
+1. **第一层（确定性状态阻断）**：将锚定对划分为 `ALIGNED (0,0)`、`DOC_AHEAD (Δ,0)`、`CODE_AHEAD (0,Δ)` 与 **`CO_MODIFIED_UNVERIFIED (Δ,Δ)`** 四态；在 `check --close` 闭合模式下，`CODE_AHEAD` 与 `CO_MODIFIED_UNVERIFIED` 均返回 `exit 1` 阻断假绿放行。
+2. **第二层（成对差分对账卡 `Paired Anchor Diff` 与禁无脑盲签）**：对所有未对齐/未核验的 `anchors` 边，`check --close` 自动提取并排输出**“左侧单行 `^slug-id` 契约句前后 Diff ⇄ 右侧被锚定代码文件/区间 Git Diff”**的紧凑对账卡；`reactor sync` 禁止无参数静默全量盲吞未审对账卡，须指定已审目标或显式传入 `--reviewed`。
+3. **第三层（零历史偏见的独立 Subagent 审校 + 测试双重校验）**：在 Harness 闭合协议中，主 Agent 推进 `sync` 前**必须将 CLI 输出的成对差分对账卡交给不携带排障会话历史噪音的独立 Reviewer Subagent**，逐对挑刺代码常量、分支语义与边界行为是否偏离单行文档陈述，同时核验关联单测/E2E 测试通过；发现非预期漂移立即打回修正 `code` 或补写 `doc`。
+
+## 3. 同一行单句 `^slug-id` 引用（Block Citation）与五类关系词法
+
+- **每行一句 + `^slug-id` 严格只算同一物理行（2026-12-13 人类拍板）**：
+  - 自然段与列表项拆解为“每行一句（Semantic Line Breaks）”；需被外部引用的陈述单占一行，行尾以空白分隔附加 `^[a-zA-Z0-9][a-zA-Z0-9-_]*`。
+  - **摘要计算规则**：`block_digest` **严格且仅截取 `^slug-id` 所在的同一物理行**（剥离行尾 `\s+\^[a-zA-Z0-9][a-zA-Z0-9-_]*\s*$` 及首尾空白后哈希，`Location` 精确记录 `lineStart = lineEnd = line`）。零多行 AST 歧义，1 行摘要严格对应 1 行 `git diff`，修改上下任意邻行 **100% 零误报**。
+- **五类默认关系 Preset（可经 `.reactor/` 注册表扩展，对齐 `P-08` §5）**：
+  - `basis`：`[basis:: [[Doc#^slug-id]]]` 或 `(basis:: [[Doc]])`（`doc → doc` 强契约依赖，强制无环，上游行摘要变更触发直连 1-hop `stale`）；
+  - `anchors`：`[anchors:: [label](path/to/code.ts)]`（可选 `#L10-L25` 或 `#symbol`，`doc → state` 复述锚点，受 §2.2 四象限与成对差分核验约束）；
+  - `plans`：未完成待办行 `- [ ]` 内的代码/文档链接、`[plans:: ...]` 及源码注释 `TODO(Doc#^slug-id)` 只读反查（`- [ ] → - [x]` 闭合时须转为 `anchors` 或消解）；
+  - `supersedes`：`[supersedes:: [[OldDoc]]]`（历史替代追溯，禁活跃 `stone/lattice` 节点依赖被替代或 `archived` 目标）；
+  - `mentions`：普通 `[[Doc]]` 或普通行内 `.md` 链接（弱关联提及，仅查断链与提供双向导航，不触发 `stale`）。
+
+## 4. 按闭环需求定制的极简 CLI 表面（五子命令）
+
+所有子命令支持人类可读默认视图与 `REACTOR_AGENT=1` / `--format toon|json` 紧凑机器视图：
+
+1. `reactor init`：初始化 `reactor.toml`、`.reactor/ledger.toml` 空水位线与 Agent `SKILL.md` 闭合审校协议（`exit 0`）。
+2. `reactor status`：总览双侧树哈希偏序、相态分布、未决待办、1-hop `stale` 与待审校 `(Δ,Δ)` 计数（恒 `exit 0`）。
+3. `reactor inspect <uri | uri#^slug-id>`：按图索骥双向反查目标的入出向 `basis`、`anchors`、`plans` 及当前同步态（恒 `exit 0`）。
+4. `reactor check [--staged | --close]`：默认 `worktree` 途中免扰模式恒 `exit 0`；闭合模式（`--staged`、`--close` 或 Diff 检出 `- [ ] → - [x]` 跃迁）核验无环、断链、相态单调、完结待办转化及锚定四象限状态，遇未对齐/并发未审边自动附带输出 **成对差分对账卡（Paired Anchor Diff）** 并返回 `exit 1`（格式配置错误 `exit 2`）。
+5. `reactor sync <target... | --reviewed>`：将已完成核验（含通过独立 Subagent 成对审校）的目标新摘要写入 `.reactor/ledger.toml` 推进水位线。
+
+## 5. 已审定收口记录（零开放空洞）
+
+- **已决（2026-12-13）**：`S02-LIGHT-FRONTMATTER`、`S02-CONTENT-TREE-LEDGER`（含 `(Δdoc, Δcode)` 并发漂移三层防线）、`S02-BLOCK-SLICE-RULE`（同一行单句 `^slug-id` 哈希）及 `S02-FOUR-COMMAND-CLI`（含 Subagent 审核与 E2E 测试硬门禁）均已拍板定稿。
