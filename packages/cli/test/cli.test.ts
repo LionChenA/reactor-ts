@@ -72,12 +72,29 @@ test("broken link reminds in-flight (exit 0) and --strict turns it into exit 1",
   expect(strict.stdout).toContain("graph/broken-link");
 });
 
-test.each(["--bogus", "--freshness", "--match-backticks"])("unknown or retired flag %s exits 2", async (flag) => {
+test.each(["--bogus", "--freshness", "--match-backticks", "--pep-headers"])("unknown or retired flag %s exits 2", async (flag) => {
   const root = makeFixture({ "docs/a.md": GOVERNED });
   const { exitCode, stderr } = await runCli(["check", "--root", root, flag]);
   expect(exitCode).toBe(2);
   expect(stderr).toContain(`unknown flag: ${flag}`);
 });
+
+test.each([
+  { argv: ["--help"] },
+  { argv: ["-h"] },
+  { argv: ["--help", "check"] },
+  { argv: ["inspect", "--help"] },
+  { argv: ["sync", "--help"] },
+  { argv: ["init", "--help"] },
+])(
+  "help flag $argv exits 0 and prints 5-command usage",
+  async ({ argv }) => {
+    const { exitCode, stdout, stderr } = await runCli(argv);
+    expect(stderr).toBe("");
+    expect(exitCode).toBe(0);
+    for (const cmd of ["init", "status", "inspect", "check", "sync"]) expect(stdout).toContain(cmd);
+  },
+);
 
 test("--source git --rev HEAD reads committed snapshot and renders 16-hex digests", async () => {
   const root = await makeGitFixture({ "docs/a.md": GOVERNED });

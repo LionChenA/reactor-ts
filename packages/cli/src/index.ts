@@ -10,7 +10,7 @@ import {
   formatCommandPayload, ReactorConfigError, runGit, useM1Preset,
   type GitTarget, type M1InspectBlock, type M1InspectEdge, type WorkspaceLedgerEval,
 } from "@reactor/builtins";
-import { parseCliArgs, type CliArgs } from "./args";
+import { CLI_USAGE, parseCliArgs, type CliArgs } from "./args";
 
 interface M1Services {
   readonly doc: Services["doc"]; readonly graph: Services["graph"];
@@ -213,13 +213,17 @@ function unwrapError(err: unknown): unknown {
 
 try {
   const args = parseCliArgs(Bun.argv.slice(2), process.env);
-  switch (args.command) {
-    case "init": runInit(args); break;
-    case "status": await runStatus(args); break;
-    case "inspect": await runInspect(args); break;
-    case "check": await runCheck(args); break;
-    case "sync": await runSync(args); break;
-    default: assertNever(args.command);
+  if (args.help) {
+    console.log(CLI_USAGE);
+  } else {
+    switch (args.command) {
+      case "init": runInit(args); break;
+      case "status": await runStatus(args); break;
+      case "inspect": await runInspect(args); break;
+      case "check": await runCheck(args); break;
+      case "sync": await runSync(args); break;
+      default: assertNever(args.command);
+    }
   }
 } catch (error) {
   // no-excuse-ok: catch — top-level CLI boundary maps typed errors to 1/2/3 exit codes.
