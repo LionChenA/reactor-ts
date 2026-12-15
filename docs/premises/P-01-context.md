@@ -1,10 +1,8 @@
 ---
 reactor: true
-id: P-01
 kind: premise
 subkind: context
 phase: exploring
-depends_on: []
 ---
 # P-01 · 事实背景与历史承接
 

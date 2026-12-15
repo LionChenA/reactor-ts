@@ -1,6 +1,5 @@
 ---
 reactor: true
-id: R-02
 kind: research
 phase: stone
 observed_at: "2026-11-27"
@@ -15,7 +14,6 @@ sources:
   - "https://koishi.chat/zh-CN/guide/plugin/service"
   - "https://github.com/koishijs/skills/blob/master/skills/cordis-v3-plugin-dev/SKILL.md"
   - "https://arxiv.org/abs/2608.25512"
-depends_on: []
 ---
 # R-02 · 插件驱动微内核范式与 Core / Plugin 设计参考指南
 
@@ -50,7 +48,7 @@ depends_on: []
 
 ### 3.2 插件的 3 种正交角色与 6 条开发纪律
 
-- **3 种角色**：**Service 插件**（通过 `provide` 与 TS 声明合并提供复用查询/账本服务）、**Stage 插件**（挂接核心阶段插座，只消费与产出核心纯数据原语）、**Preset 插件**（零业务逻辑，仅负责组合启用一组子插件并透传配置）。
+- **3 种角色**：**Service 插件**（通过 `provide` 与 TS 声明合并提供复用查询/账本服务）、**Stage 插件**（挂接核心阶段插座，只消费与产出核心纯数据原语）、**Preset 插件**（零业务逻辑，仅负责组合启用一组子插件并透传配置）。 ^2d9a45
 - **6 条硬纪律**：① 依赖全显式（必走 `inject`，禁 `if (ctx.svc)` 探测）；② 副作用全可逆（外部资源与注册必包入 `ctx.effect()` 卸载清理）；③ 靠核心数据契约松耦合（不跨插件直连源码）；④ 通过开关测试（关闭任一非必需插件时系统稳定运行，慢轨探头缺依赖即静默降级 `exit 0`）；⑤ 挂载期微秒级接线、重活惰性执行；⑥ 不碰进程全局态（禁 `process.exit`、`process.cwd` 修改与裸 `console.log`）。
 
 ## 4. 已验证一手来源

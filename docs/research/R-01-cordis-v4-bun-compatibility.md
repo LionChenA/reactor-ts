@@ -1,6 +1,5 @@
 ---
 reactor: true
-id: R-01
 kind: research
 phase: stone
 observed_at: "2026-11-27"
@@ -12,7 +11,6 @@ sources:
   - "https://github.com/oven-sh/bun/issues/41168"
   - "https://github.com/oven-sh/bun/issues/49501"
   - "https://arxiv.org/abs/2608.25512"
-depends_on: []
 ---
 # R-01 · `cordis@4.0.0-rc.14` 能力边界与 Bun 1.4.2 兼容性调研
 
@@ -23,7 +21,7 @@ depends_on: []
 
 - **元框架定位 `[文档]`**：`cordis` 定位为“时空可组合性元框架（Meta-framework of spatiotemporal composability）”，理论形式化见预印本 `arXiv:2608.25512`（未经同行评审，仅作设计参考）。
 - **零平台绑定 `[实测+源码]`**：`cordis@4.0.0-rc.14` 为纯 ESM（`lib/index.js` 56.7 KB），运行时仅依赖 `cosmokit ^1.8.1`（零下游依赖）与 `@standard-schema/spec ^1.1.0`（类型契约）。对落盘产物全量扫描仅见 7 处 `from "cosmokit"`，**0 处 `node:*` / `process.*` / `AbortController` 引用**；四个 `@cordisjs/*` peer 依赖均为 `optional: true`。
-- **Bun 性能与单文件编译 `[实测]`**：空进程冷启动中位数 `7.3 ms`，`import "cordis"` 后 `10.6 ms`（边际 `+3.3 ms`）；同步组件激活 300 次均值 `0.042 ms`；`bun build --compile` 退出码 0，产出可执行文件边际体积仅 `+0.05 MB`（`59.4 MB` vs `59.3 MB`），编译后 `Context`/`Service`/`inject` 级联正常运行。
+- **Bun 性能与单文件编译 `[实测]`**：空进程冷启动中位数 `7.3 ms`，`import "cordis"` 后 `10.6 ms`（边际 `+3.3 ms`）；同步组件激活 300 次均值 `0.042 ms`；`bun build --compile` 退出码 0，产出可执行文件边际体积仅 `+0.05 MB`（`59.4 MB` vs `59.3 MB`），编译后 `Context`/`Service`/`inject` 级联正常运行。 ^1f7c32
 
 ## 2. 核心能力边界：能做什么 vs 不能做什么
 

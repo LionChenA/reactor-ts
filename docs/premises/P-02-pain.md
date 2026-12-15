@@ -1,10 +1,8 @@
 ---
 reactor: true
-id: P-02
 kind: premise
 subkind: pain
 phase: exploring
-depends_on: []
 ---
 # P-02 · 观察到的核心痛点
 

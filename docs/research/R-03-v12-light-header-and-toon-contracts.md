@@ -1,6 +1,5 @@
 ---
 reactor: true
-id: R-03
 kind: research
 phase: stone
 observed_at: "2026-12-14"
@@ -13,7 +12,6 @@ sources:
   - "https://github.com/lion/agent-reactor/blob/v1.2-demo-freeze/docs/questions/Q-09-authentic-eval-and-metrics.md"
   - "https://github.com/lion/agent-reactor/blob/v1.2-demo-freeze/docs/questions/Q-12-obsidian-native-line-graph-and-external-state.md"
   - "https://github.com/lion/agent-reactor/blob/v1.2-demo-freeze/docs/research/R-09-zettelkasten-origin-and-digital-evolution.md"
-depends_on: []
 ---
 # R-03 · V1.2 极简头、单行边界与 TOON v4.4 契约内化
 
@@ -22,7 +20,7 @@ depends_on: []
 ## 1. V1.2 `D-03` 双模 CLI 与 TOON v4.4 编码契约
 
 - **确定性双模路由**：默认输出面向人类的终端结构化视图；当环境变量 `REACTOR_AGENT=1` 或显式传入 `--format toon` 时，自动切换为面向 LLM 只读输入的 TOON v4.4 编码，保留 `--format json` 供脚本管道消费。
-- **同构标量表编码**：每个子表列集合必须严格同构且仅含标量（`string | number | boolean`），缺失或空标量单元统一填 `"-"`，严禁混入嵌套数组或嵌套对象。
+- **同构标量表编码**：每个子表列集合必须严格同构且仅含标量（`string | number | boolean`），缺失或空标量单元统一填 `"-"`，严禁混入嵌套数组或嵌套对象。 ^3b6e58
 - **表头与空表语法**：空表固定编码为 `table: []`；非空表编码为 `table[N]{col1,col2,...}:` 后接每行两空格缩进的逗号分隔标量行 `  v1,v2,...`。
 - **单元格转义与引号规则**：当字符串包含 `,` `:` `"` `\` `[` `]` `{` `}` `#`、首尾空白或换行 `\n` 时，必须加双引号并用 `\"`、`\\`、`\n` 转义，确保每条记录严格占单行物理输出。
 - **四元组诊断与成对 Diff 映射**：每条诊断固定携带 `定位(file:line) + 差异(diff) + 原因(why) + 修复指引(hint)`，在 TOON 中映射为 `diagnostics{code,level,at,related,why,hint}` 与 `paired_diffs{from,line,to,state,from_before_digest,from_after_digest,to_before_digest,to_after_digest,doc_before,doc_after,code_diff}`。

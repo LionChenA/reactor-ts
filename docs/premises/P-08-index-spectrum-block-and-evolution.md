@@ -1,14 +1,12 @@
 ---
 reactor: true
-id: P-08
 kind: premise
-subkind: philosophy
+subkind: model
 phase: exploring
-depends_on: []
 ---
 # P-08 · Index 的对应方式、表示谱、block 级寻址与演进方向
 
-> **定位**：`P-07` 定义了 Index 是什么，本前提讨论 Index 应该长什么样。
+> **定位**：`P-07` 定义了 Index 是什么，本前提讨论 Index 应该长什么样 [basis:: [[P-07-state-index-model#^4c19a0]]]。
 > 它回答四个问题：Index 以哪些方式对应 State，Index 有哪些组织形态，寻址粒度应该多细，以及 Index 如何表达 State 的未来。
 > 标注规则同 `P-07`；V1.2 参考文档位于 `/Users/lion/agent-reactor/docs/`，只读。
 
@@ -49,7 +47,7 @@ depends_on: []
   第一，原子寻址失败：Matuschak 指出原子性的本质是可寻址性，一篇写了六个观点的文档只有一个地址（V1.2 `R-09` §3）。
   第二，过期误报：改动一句话，整篇的全部下游都被标为陈旧，即 V1.2 `Q-12` 所说的“整篇陪绑失步”。
   第三，code ↔ doc 锚点不精确：一个函数应当锚到描述它的那一段，而不是整篇 spec。
-- **已拍板方案：每行一句 + 按需同一行 `^slug-id` 锚定晋升（2026-12-13 人类确认）**。
+- **已拍板方案：每行一句 + 按需同一行 `^slug-id` 锚定晋升与五类可插拔关系词表（2026-12-13 人类确认）**。 ^8e5b24
   承接 V1.2 `D-07` 与 `Q-12` 的“每行一句（Semantic Line Breaks）”规范，自然段与列表项均可拆解为单行单句的原子陈述，默认零机器 ID 污染；**仅当某一句断言或待办成为强契约边（`basis`）或代码契约锚点（`anchors`）的端点时**，才在该行末尾附加可读短标签 `^slug-id`（实现单句级 Block Citation）。
   外置 `.reactor/` 账本**严格只截取 `^slug-id` 所在的同一物理行**独立计算摘要：同文件内上下任意其他行的增删改绝不污染该行摘要（零多行 AST 歧义，直接对齐单行 `git diff` 与 `Q-02` 零跳早停截断）。
 - **推论：block 级寻址完全落在插件层。**
