@@ -171,4 +171,79 @@ describe("extractCodeTodosPlugin", () => {
       await host.dispose();
     }
   });
+
+  test("ignores TODO(...) inside strings/templates while preserving real comments with quotes or regexes", async () => {
+    const nodes = [
+      docNode("docs/spec.md", "# Spec\nRule ^c1\n"),
+      stateNode(
+        "src/tricky.ts",
+        [
+          'const a = "// TODO(docs/missing.md#^x)";',
+          "const b = '/* TODO(docs/missing.md#^y) */';",
+          "const c = `\n// TODO(docs/missing.md#^z)\n${1 /* TODO(docs/spec.md#^c1) */ + 2}\n`;",
+          'const re = /[,:"\\[\\]{}#\\r\\n]/; // TODO(docs/spec.md#^c1)',
+          "i--; const afterDec = '// TODO(docs/missing.md#^d)';",
+          "// 'unclosed quote in comment must not leak",
+          "// TODO(docs/spec.md#^c1) don't break on apostrophe",
+          '/* "quoted"',
+          " * TODO(docs/spec.md#^c1)",
+          " */",
+          "const ok = 1; // TODO(docs/spec.md#^c1)",
+          "switch (ok) { case 1:// TODO(docs/spec.md#^c1)\n break; }",
+          "class Priv { #x = '// TODO(docs/missing.md#^p1)'; #y = `\n// TODO(docs/missing.md#^p2)\n`; } // TODO(docs/spec.md#^c1)",
+          "const f = () => /`/;\n// TODO(docs/spec.md#^c1)",
+          "const div = ok\n  / 2; // TODO(docs/spec.md#^c1)",
+          "const post = (ok++) / 2; // TODO(docs/spec.md#^c1)",
+          "let dec = 1; dec--; const postDec = dec-- / 2; // TODO(docs/spec.md#^c1)",
+        ].join("\n"),
+      ),
+      stateNode(
+        "scripts/docstr.py",
+        ['doc = """', "# TODO(docs/missing.md#^p)", '"""', "x = 1 # TODO(docs/spec.md#^c1)"].join("\n"),
+      ),
+      stateNode(
+        "src/life.rs",
+        [
+          "fn f<'a>(x: &'a str) { /* ok */ } // TODO(docs/spec.md#^c1)",
+          "#[doc = \"// TODO(docs/missing.md#^r)\"] fn g<'b>(s: &'b str) { /* TODO(docs/spec.md#^c1) */ } // don't",
+          "const Q: [char; 2] = ['\\'', '\"']; // TODO(docs/spec.md#^c1) \"note\"",
+          "let ok = matches!(c, '\\\\' | '\"'); // TODO(docs/spec.md#^c1) \"note\"",
+        ].join("\n"),
+      ),
+      stateNode(
+        "pkg/raw.go",
+        [
+          "const s = `foo\\`",
+          "const t = `${ // TODO(docs/missing.md#^go)",
+          "}`",
+          "// TODO(docs/spec.md#^c1)",
+        ].join("\n"),
+      ),
+    ];
+    const { host, res } = await runCodeTodos(nodes);
+    try {
+      expect(res.diagnostics).toEqual([]);
+      expect(res.edges.map((e) => `${e.to.uri}:${e.to.lineStart}->${e.from.uri}${e.from.anchor ?? ""}`)).toEqual([
+        "src/tricky.ts:5->docs/spec.md^c1",
+        "src/tricky.ts:7->docs/spec.md^c1",
+        "src/tricky.ts:10->docs/spec.md^c1",
+        "src/tricky.ts:12->docs/spec.md^c1",
+        "src/tricky.ts:14->docs/spec.md^c1",
+        "src/tricky.ts:15->docs/spec.md^c1",
+        "src/tricky.ts:19->docs/spec.md^c1",
+        "src/tricky.ts:21->docs/spec.md^c1",
+        "src/tricky.ts:23->docs/spec.md^c1",
+        "src/tricky.ts:24->docs/spec.md^c1",
+        "src/tricky.ts:25->docs/spec.md^c1",
+        "scripts/docstr.py:4->docs/spec.md^c1",
+        "src/life.rs:1->docs/spec.md^c1",
+        "src/life.rs:2->docs/spec.md^c1",
+        "src/life.rs:3->docs/spec.md^c1",
+        "src/life.rs:4->docs/spec.md^c1",
+        "pkg/raw.go:4->docs/spec.md^c1",
+      ]);
+    } finally {
+      await host.dispose();
+    }
+  });
 });
