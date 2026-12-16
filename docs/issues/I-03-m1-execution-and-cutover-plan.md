@@ -2,7 +2,7 @@
 reactor: true
 kind: issue
 subkind: todo
-state: open
+state: done
 phase: exploring
 ---
 # I-03 · M1 Demo 阶段分波次开发、Subagent 审核与 E2E 验收计划
@@ -48,5 +48,5 @@ phase: exploring
 
 ## Wave 4 · 全局工具编译换代、旧版 `git-reactor` 清理与本仓文档自举重构
 
-- [ ] **全局工具编译与旧版退役**：已用 Bun 编译安装新全局 `/Users/lion/.bun/bin/reactor` 并实机冒烟通过；待本仓自举 PR 合入 `main` 并经人类确认后清理卸载旧版 `~/.cargo/bin/{git-reactor,reactor}`（原仓 `agent-reactor` 保持只读不动）。
+- [x] **全局工具编译与旧版退役**：已用 Bun 编译安装 `/Users/lion/.bun/bin/reactor` 并实机冒烟通过；PR #9 与 PR #11 合入 `main` 并复验自举全绿后，已按人类确认通过 `cargo uninstall reactor-cli` 彻底卸载旧版 `~/.cargo/bin/{git-reactor,reactor}`（原仓 `agent-reactor` 保持只读不动）。
 - [x] **本仓现行文档新语法重构与自举**：按 `S-02` 将本仓 `docs/` 重构为“极简头（保留 `phase` 与 `kind/subkind`）+ 单行块标识 + 行内双链（补回 `P-08 → P-07` 推导边并闭合 `I-02`）+ `.reactor/ledger.toml`”，清理旧 `.reactor/rules/` 与旧 Git Hooks，更新根 `AGENTS.md` 与文档导航，跑通本仓自举 `check --close` 全绿并经独立 Subagent 终审签收。

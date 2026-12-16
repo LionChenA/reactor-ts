@@ -96,8 +96,12 @@ function extractLinks(text: string): readonly { kind: "wiki" | "md"; target: str
   return links;
 }
 
-function extractDocEdges(doc: { readonly uri: string; readonly lines: readonly LineEntry[] }, env: ExtractEnv): Edge[] {
+function extractDocAnalysis(
+  doc: { readonly uri: string; readonly governed: boolean; readonly lines: readonly LineEntry[] },
+  env: ExtractEnv,
+): { readonly edges: Edge[]; readonly diagnostics: Diagnostic[] } {
   const edges: Edge[] = [];
+  const diagnostics: Diagnostic[] = [];
   const { nodes, mentionNodes, docSvc, cfg, parsedDocs, includeMentions } = env;
   for (const line of doc.lines) {
     const masked = maskInlineCode(line.raw);
@@ -113,10 +117,24 @@ function extractDocEdges(doc: { readonly uri: string; readonly lines: readonly L
     for (const field of fields) {
       const relSpec = Object.hasOwn(cfg.relations, field.rel) ? cfg.relations[field.rel] : undefined;
       const unknownRel = relSpec === undefined;
-      for (const link of extractLinks(field.value)) {
+      const links = extractLinks(field.value);
+      if (!unknownRel && links.length === 0 && doc.governed) {
+        diagnostics.push({
+          code: "doc/malformed-relation",
+          level: "error",
+          at: { uri: doc.uri, lineStart: line.line, lineEnd: line.line },
+          message: `dataview field "${field.rel}::" in "${doc.uri}" has no [[wikilink]] or [label](target) link`,
+          hint: "Use [[Doc]] or [label](path) inside [rel:: ...], or wrap literal syntax examples in backticks.",
+        });
+      }
+      for (const link of links) {
         if (EXTERNAL_SCHEME_RE.test(link.target)) continue;
         const pool = field.rel === "mentions" ? mentionNodes : nodes;
         const resolved = docSvc.resolveTarget(doc.uri, link.target, relSpec, pool, cfg, parsedDocs);
+        if (resolved.diagnostic !== undefined) {
+          if (doc.governed) diagnostics.push({ ...resolved.diagnostic, at: { uri: doc.uri, lineStart: line.line, lineEnd: line.line } });
+          continue;
+        }
         edges.push({
           from,
           to: resolved.location,
@@ -139,6 +157,10 @@ function extractDocEdges(doc: { readonly uri: string; readonly lines: readonly L
       for (const link of extractLinks(remainder)) {
         if (EXTERNAL_SCHEME_RE.test(link.target) || link.target.startsWith("#")) continue;
         const resolved = docSvc.resolveTarget(doc.uri, link.target, cfg.relations["plans"], nodes, cfg, parsedDocs);
+        if (resolved.diagnostic !== undefined) {
+          if (doc.governed) diagnostics.push({ ...resolved.diagnostic, at: { uri: doc.uri, lineStart: line.line, lineEnd: line.line } });
+          continue;
+        }
         edges.push({
           from,
           to: resolved.location,
@@ -151,12 +173,16 @@ function extractDocEdges(doc: { readonly uri: string; readonly lines: readonly L
       for (const link of extractLinks(remainder)) {
         if (EXTERNAL_SCHEME_RE.test(link.target) || link.target.startsWith("#")) continue;
         const resolved = docSvc.resolveTarget(doc.uri, link.target, link.kind === "md" ? undefined : cfg.relations["mentions"], mentionNodes, cfg, parsedDocs);
+        if (resolved.diagnostic !== undefined) {
+          if (doc.governed) diagnostics.push({ ...resolved.diagnostic, at: { uri: doc.uri, lineStart: line.line, lineEnd: line.line } });
+          continue;
+        }
         if (link.kind === "md" && resolved.kind !== "doc-doc") continue;
         edges.push({ from, to: resolved.location, kind: resolved.kind, rel: "mentions", meta: { syntax: "prose", hasLineBlockId, rawLineDigest } });
       }
     }
   }
-  return edges;
+  return { edges, diagnostics };
 }
 
 export const extractRelationsPlugin = definePlugin<ExtractRelationsConfig | undefined>({
@@ -164,33 +190,21 @@ export const extractRelationsPlugin = definePlugin<ExtractRelationsConfig | unde
   inject: ["doc"],
   apply(ctx, config) {
     const includeMentions = config?.includeMentions !== false;
+    const makeEnv = async (nodes: readonly Node[], input: { readonly snapshot: Parameters<DocSvc["loadConfig"]>[0] }): Promise<{ readonly parsedDocs: ReadonlyMap<string, ParsedDoc>; readonly env: ExtractEnv }> => {
+      const [cfg, parsedDocs] = await Promise.all([ctx.doc.loadConfig(input.snapshot), ctx.doc.parseDocs(input.snapshot, nodes)]);
+      return { parsedDocs, env: { nodes, mentionNodes: input.snapshot.nodes, docSvc: ctx.doc, cfg, parsedDocs, includeMentions } };
+    };
     const unregister = ctx.stage.extract(async (nodes, input) => {
-      const cfg = await ctx.doc.loadConfig(input.snapshot);
-      const parsedDocs = await ctx.doc.parseDocs(input.snapshot, nodes);
-      const env: ExtractEnv = { nodes, mentionNodes: input.snapshot.nodes, docSvc: ctx.doc, cfg, parsedDocs, includeMentions };
+      const { parsedDocs, env } = await makeEnv(nodes, input);
       const edges: Edge[] = [];
-      for (const parsed of parsedDocs.values()) edges.push(...extractDocEdges(parsed, env));
+      for (const parsed of parsedDocs.values()) edges.push(...extractDocAnalysis(parsed, env).edges);
       return edges;
     });
     const unregAnalyze = ctx.stage.analyze(async ({ nodes, input }) => {
-      const [cfg, parsedDocs] = await Promise.all([ctx.doc.loadConfig(input.snapshot), ctx.doc.parseDocs(input.snapshot, nodes)]);
-      const out: Diagnostic[] = [];
-      for (const parsed of parsedDocs.values()) {
-        if (!parsed.governed) continue;
-        for (const line of parsed.lines) {
-          for (const field of scanDataviewFields(maskInlineCode(line.raw)).fields) {
-            if (!Object.hasOwn(cfg.relations, field.rel) || extractLinks(field.value).length > 0) continue;
-            out.push({
-              code: "doc/malformed-relation",
-              level: "error",
-              at: { uri: parsed.uri, lineStart: line.line, lineEnd: line.line },
-              message: `dataview field "${field.rel}::" in "${parsed.uri}" has no [[wikilink]] or [label](target) link`,
-              hint: "Use [[Doc]] or [label](path) inside [rel:: ...], or wrap literal syntax examples in backticks.",
-            });
-          }
-        }
-      }
-      return out;
+      const { parsedDocs, env } = await makeEnv(nodes, input);
+      const diagnostics: Diagnostic[] = [];
+      for (const parsed of parsedDocs.values()) diagnostics.push(...extractDocAnalysis(parsed, env).diagnostics);
+      return diagnostics;
     });
     ctx.effect(() => () => { unregister(); unregAnalyze(); });
   },
