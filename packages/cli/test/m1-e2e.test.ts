@@ -227,4 +227,15 @@ test("E2E-6b: probe fallback exits 0, init SKILL.md matches shipped skill, and c
   expect(binStatus.exitCode).toBe(0);
   expect(binStatus.stdout).toContain("command: status");
   expect(binStatus.stdout).toContain("ok: true");
+
+  const aliasRoot = await makeGitFixture({
+    "docs/spec.md": "---\nreactor: true\naliases: [auth-spec]\n---\nAuth [anchors:: [auth](src/auth.ts#L1-L3)] ^a1\n",
+    "src/auth.ts": AUTH_CODE_V1,
+  });
+  expect((await runCli(["init", "--root", aliasRoot])).exitCode).toBe(0);
+  const inspAlias = await runCli(["inspect", "auth-spec", "--root", aliasRoot, "--format", "json"]);
+  expect(inspAlias.exitCode).toBe(0);
+  expect(parseJsonObj(inspAlias.stdout)["target"]).toBe("docs/spec.md");
+  expect((await runCli(["sync", "auth-spec", "--root", aliasRoot])).exitCode).toBe(0);
+  expect((await runCli(["check", "--close", "--root", aliasRoot])).exitCode).toBe(0);
 });
