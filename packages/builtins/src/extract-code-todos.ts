@@ -1,4 +1,4 @@
-import { definePlugin, type Edge } from "@reactor/core";
+import { definePlugin, type Diagnostic, type Edge, type Node, type RunInput, type Services } from "@reactor/core";
 import { normLf } from "./digest";
 
 export interface ExtractCodeTodosConfig {
@@ -160,46 +160,59 @@ function extractCommentLines(uri: string, content: string): readonly { readonly 
   return out;
 }
 
+async function scanCodeTodos(
+  nodes: readonly Node[],
+  input: RunInput,
+  docSvc: Services["doc"],
+  excludes: readonly string[],
+): Promise<{ readonly edges: Edge[]; readonly diagnostics: Diagnostic[] }> {
+  const [cfg, parsedDocs] = await Promise.all([docSvc.loadConfig(input.snapshot), docSvc.parseDocs(input.snapshot, nodes)]);
+  const edges: Edge[] = [];
+  const diagnostics: Diagnostic[] = [];
+
+  for (const node of nodes) {
+    if (node.kind !== "state") continue;
+    if (node.uri === "reactor.toml" || excludes.some((p) => node.uri.startsWith(p))) continue;
+
+    const content = await input.snapshot.readContent(node.uri);
+    if (content === undefined) continue;
+
+    for (const { lineNo, text } of extractCommentLines(node.uri, content)) {
+      CODE_TODO_RE.lastIndex = 0;
+      for (let match = CODE_TODO_RE.exec(text); match !== null; match = CODE_TODO_RE.exec(text)) {
+        const rawDocPath = match[1];
+        if (rawDocPath === undefined) continue;
+        const slug = match[2];
+        const rawTarget = slug !== undefined ? `${rawDocPath}#^${slug}` : rawDocPath;
+        const resolved = docSvc.resolveDocTarget(node.uri, rawTarget, nodes, cfg, parsedDocs);
+        if (resolved.diagnostic !== undefined) {
+          diagnostics.push({ ...resolved.diagnostic, at: { uri: node.uri, lineStart: lineNo, lineEnd: lineNo } });
+          continue;
+        }
+        edges.push({
+          kind: "doc-state",
+          rel: "plans",
+          from: {
+            uri: resolved.location.uri,
+            ...(slug !== undefined ? { anchor: `^${slug}` } : {}),
+          },
+          to: { uri: node.uri, lineStart: lineNo, lineEnd: lineNo },
+          meta: { origin: "code-todo", rawTarget },
+        });
+      }
+    }
+  }
+
+  return { edges, diagnostics };
+}
+
 export const extractCodeTodosPlugin = definePlugin<ExtractCodeTodosConfig | undefined>({
   name: "extract-code-todos",
   inject: ["doc"],
   apply(ctx, config) {
     const excludes = config?.excludePrefixes ?? DEFAULT_EXCLUDES;
-    const unregister = ctx.stage.extract(async (nodes, input) => {
-      const cfg = await ctx.doc.loadConfig(input.snapshot);
-      const edges: Edge[] = [];
-
-      for (const node of nodes) {
-        if (node.kind !== "state") continue;
-        if (node.uri === "reactor.toml" || excludes.some((p) => node.uri.startsWith(p))) continue;
-
-        const content = await input.snapshot.readContent(node.uri);
-        if (content === undefined) continue;
-
-        for (const { lineNo, text } of extractCommentLines(node.uri, content)) {
-          CODE_TODO_RE.lastIndex = 0;
-          for (let match = CODE_TODO_RE.exec(text); match !== null; match = CODE_TODO_RE.exec(text)) {
-            const rawDocPath = match[1];
-            if (rawDocPath === undefined) continue;
-            const slug = match[2];
-            const rawTarget = slug !== undefined ? `${rawDocPath}#^${slug}` : rawDocPath;
-            const resolved = ctx.doc.resolveDocTarget(node.uri, rawTarget, nodes, cfg);
-            edges.push({
-              kind: "doc-state",
-              rel: "plans",
-              from: {
-                uri: resolved.location.uri,
-                ...(slug !== undefined ? { anchor: `^${slug}` } : {}),
-              },
-              to: { uri: node.uri, lineStart: lineNo, lineEnd: lineNo },
-              meta: { origin: "code-todo", rawTarget },
-            });
-          }
-        }
-      }
-
-      return edges;
-    });
-    ctx.effect(() => () => { unregister(); });
+    const unregister = ctx.stage.extract(async (nodes, input) => (await scanCodeTodos(nodes, input, ctx.doc, excludes)).edges);
+    const unregAnalyze = ctx.stage.analyze(async ({ nodes, input }) => (await scanCodeTodos(nodes, input, ctx.doc, excludes)).diagnostics);
+    ctx.effect(() => () => { unregister(); unregAnalyze(); });
   },
 });

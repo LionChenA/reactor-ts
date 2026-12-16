@@ -241,11 +241,26 @@ describe("extractRelationsPlugin masking, custom relations, and disposal", () =>
     try {
       const res = await host.run({ snapshot: createMemorySnapshot(nodes) });
       expect(res.edges.map((e) => e.to)).toEqual([{ uri: "docs/specs/S-01.md", anchor: "^c1" }]);
+      expect(res.diagnostics.map((d) => ({ code: d.code, line: d.at.lineStart }))).toEqual([{ code: "doc/malformed-relation", line: 4 }]);
+    } finally { await host.dispose(); }
+  });
+
+  test("emits doc/ambiguous-target without emitting a duplicate broken edge on duplicate aliases", async () => {
+    const nodes = [
+      doc("docs/a.md", "---\nreactor: true\n---\n[basis:: [[dup#^c1]]]\nSee [[dup]].\n"),
+      doc("docs/one.md", "---\nreactor: true\naliases: [dup]\n---\nOne ^c1\n"),
+      doc("docs/two.md", "---\nreactor: true\naliases: [dup]\n---\nTwo ^c1\n"),
+    ];
+    const host = createReactor();
+    host.use(docServicePlugin, {});
+    host.use(extractRelationsPlugin, undefined);
+    await host.boot();
+    try {
+      const res = await host.run({ snapshot: createMemorySnapshot(nodes) });
+      expect(res.edges).toEqual([]);
       expect(res.diagnostics.map((d) => ({ code: d.code, line: d.at.lineStart }))).toEqual([
-        { code: "doc/malformed-relation", line: 4 },
+        { code: "doc/ambiguous-target", line: 4 }, { code: "doc/ambiguous-target", line: 5 },
       ]);
-    } finally {
-      await host.dispose();
-    }
+    } finally { await host.dispose(); }
   });
 });

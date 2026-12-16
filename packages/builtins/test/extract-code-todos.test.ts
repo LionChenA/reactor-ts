@@ -224,26 +224,34 @@ describe("extractCodeTodosPlugin", () => {
     try {
       expect(res.diagnostics).toEqual([]);
       expect(res.edges.map((e) => `${e.to.uri}:${e.to.lineStart}->${e.from.uri}${e.from.anchor ?? ""}`)).toEqual([
-        "src/tricky.ts:5->docs/spec.md^c1",
-        "src/tricky.ts:7->docs/spec.md^c1",
-        "src/tricky.ts:10->docs/spec.md^c1",
-        "src/tricky.ts:12->docs/spec.md^c1",
-        "src/tricky.ts:14->docs/spec.md^c1",
-        "src/tricky.ts:15->docs/spec.md^c1",
-        "src/tricky.ts:19->docs/spec.md^c1",
-        "src/tricky.ts:21->docs/spec.md^c1",
-        "src/tricky.ts:23->docs/spec.md^c1",
-        "src/tricky.ts:24->docs/spec.md^c1",
-        "src/tricky.ts:25->docs/spec.md^c1",
-        "scripts/docstr.py:4->docs/spec.md^c1",
-        "src/life.rs:1->docs/spec.md^c1",
-        "src/life.rs:2->docs/spec.md^c1",
-        "src/life.rs:3->docs/spec.md^c1",
-        "src/life.rs:4->docs/spec.md^c1",
-        "pkg/raw.go:4->docs/spec.md^c1",
+        "src/tricky.ts:5->docs/spec.md^c1", "src/tricky.ts:7->docs/spec.md^c1", "src/tricky.ts:10->docs/spec.md^c1",
+        "src/tricky.ts:12->docs/spec.md^c1", "src/tricky.ts:14->docs/spec.md^c1", "src/tricky.ts:15->docs/spec.md^c1",
+        "src/tricky.ts:19->docs/spec.md^c1", "src/tricky.ts:21->docs/spec.md^c1", "src/tricky.ts:23->docs/spec.md^c1",
+        "src/tricky.ts:24->docs/spec.md^c1", "src/tricky.ts:25->docs/spec.md^c1",
+        "scripts/docstr.py:4->docs/spec.md^c1", "src/life.rs:1->docs/spec.md^c1", "src/life.rs:2->docs/spec.md^c1",
+        "src/life.rs:3->docs/spec.md^c1", "src/life.rs:4->docs/spec.md^c1", "pkg/raw.go:4->docs/spec.md^c1",
       ]);
-    } finally {
-      await host.dispose();
-    }
+    } finally { await host.dispose(); }
+  });
+
+  test("resolves frontmatter aliases in TODO(...) and reports doc/ambiguous-target on duplicate aliases", async () => {
+    const ok = await runCodeTodos([
+      docNode("docs/specs/S-02.md", "---\nreactor: true\naliases: [todo-alias]\n---\nSpec ^s1\n"),
+      stateNode("src/app.ts", "// TODO(todo-alias#^s1)\n"),
+    ]);
+    try {
+      expect(ok.res.diagnostics).toEqual([]);
+      expect(ok.res.edges.map((e) => `${e.to.uri}:${e.to.lineStart}->${e.from.uri}${e.from.anchor ?? ""}`)).toEqual(["src/app.ts:1->docs/specs/S-02.md^s1"]);
+    } finally { await ok.host.dispose(); }
+
+    const dup = await runCodeTodos([
+      docNode("docs/a.md", "---\nreactor: true\naliases: [dup-alias]\n---\nA ^s1\n"),
+      docNode("docs/b.md", "---\nreactor: true\naliases: [dup-alias]\n---\nB ^s1\n"),
+      stateNode("src/app.ts", "// TODO(dup-alias#^s1)\n"),
+    ]);
+    try {
+      expect(dup.res.edges).toEqual([]);
+      expect(dup.res.diagnostics.map((d) => ({ code: d.code, line: d.at.lineStart }))).toEqual([{ code: "doc/ambiguous-target", line: 1 }]);
+    } finally { await dup.host.dispose(); }
   });
 });
