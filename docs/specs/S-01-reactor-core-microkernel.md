@@ -106,9 +106,9 @@ export function createReactor(): ReactorHost; // use / isolate / boot / load / r
 
 ## 4. 输入/输出对称适配器与三阶段纯只读管道
 
-- **输入端（Input Adapters，管道外）**：FS、Git（`worktree` / `staged` / `rev` + 可选 `base` 与 `history`）或内存适配器通过 `ctx.input.register(name, fn)` 挂接，调用 `host.load(name)` 物化不可变 `RunInput`；测试与脚本也可直接构造 `RunInput` 传入 `host.run(input)`。所有下游插件必须经 `input.snapshot.readContent(uri)` 读取正文，严禁绕过快照偷读磁盘。
+- **输入端（Input Adapters，管道外）**：FS、Git（`worktree` / `staged` / `rev` + 可选 `base` 与 `history`）或内存适配器通过 `ctx.input.register(name, fn)` 挂接，调用 `host.load(name)` 物化不可变 `RunInput`（适配器缺失或失败立即抛 `ReactorInputError`）；测试与脚本也可直接构造 `RunInput` 传入 `host.run(input)`。所有下游插件必须经 `input.snapshot.readContent(uri)` 读取正文，严禁绕过快照偷读磁盘。
 - **三阶段纯只读管道**：`run()` 先校验 `snapshot` 与可选 `base` 内无重复 `uri`，再按 `filter → extract → analyze` 顺序执行（支持 `upTo` 截断）；`filter` 与 `extract` 抛错走 `ReactorStageError` 立即中止，`analyze` 单插件抛错则隔离收敛为 `core/analyzer-failed`（`level: "warn"`）诊断 [anchors:: [run](core/facade.ts#L127-L169)] ^s01a05
-- **输出端（`Renderer` 适配器，管道外）**：`run()` 始终返回纯数据 `RunResult`；具体终端、Agent 紧凑格式或 JSON 排版一律通过 `ctx.renderer.register(format, fn)` 挂接，由 `host.render(result, format)` 按需调用。显式磁盘写操作与 Git Hooks 触发壳均外置，不进入只读核心。
+- **输出端（`Renderer` 适配器，管道外）**：`run()` 始终返回纯数据 `RunResult`；具体终端、Agent 紧凑格式或 JSON 排版一律通过 `ctx.renderer.register(format, fn)` 挂接，由 `host.render(result, format)` 按需调用（未注册格式或渲染抛错立即抛 `ReactorRenderError`）。显式磁盘写操作与 Git Hooks 触发壳均外置，不进入只读核心。
 
 ## 5. 插件开发契约（3 种角色与 6 条硬纪律）
 

@@ -13,7 +13,7 @@ phase: exploring
 遵循“高价值状态与分类特征留 `.md` 热路径轻头、具体追踪与机器细节全入 `.reactor/` dotfolder”的分层原则：
 
 - **`.md` YAML 极简头文件保留项（高信噪比语义标签）**：
-  1. `reactor: true`：严格布尔值显式受控准入开关；`parseDocContent` 在省略 `phase` 时默认 `"exploring"`（未知 `phase` 或含 `reactor: true` 的非法 YAML 报 `config/invalid-frontmatter`），跳过围栏代码块对单行 `^slug-id` 剥离后缀计算 `sha256_16` 摘要（空块报 `doc/empty-block`、重名块报 `doc/duplicate-block-id`），并收集 `LEGACY_KEYS` 遗留键与可选元数据返回 `ParsedDoc` [anchors:: [parseDocContent](builtins/service-doc.ts#L87-L123)] ^s02a01
+  1. `reactor: true`：严格布尔值显式受控准入开关；`parseDocContent` 在省略 `phase` 时默认 `"exploring"`（未知 `phase`、非空 `vocab.kinds`/`subkinds` 不匹配或含 `reactor: true` 的非法 YAML 报 `config/invalid-frontmatter`），跳过围栏代码块对单行 `^slug-id` 剥离后缀计算 `sha256_16` 摘要（空块报 `doc/empty-block`、重名块报 `doc/duplicate-block-id`），并收集 `LEGACY_KEYS` 遗留键与可选元数据返回 `ParsedDoc` [anchors:: [parseDocContent](builtins/service-doc.ts#L87-L130)] ^s02a01
   2. `phase`：整篇默认生命周期状态（`chaos | exploring | lattice | stone | archived`，省略时默认 `exploring`）；
   3. **可选高价值分类与通用特征字段**：保留 `kind`、`subkind`、`state`（词表由 `.reactor/` 配置开放扩展，不再硬编码枚举锁死，消解 `I-02`），并原生兼容 `tags`、`aliases`、`title`。
 - **从 `.md` 头文件中彻底废除/外置的旧负担**：
@@ -33,7 +33,7 @@ phase: exploring
 
 对比当前快照与账本基线时，“两侧哈希都变了（`Δdoc ∧ Δcode`）”只代表语法上都被动过，**绝不自动等同于语义已同步**。系统按四象限严格分流，并对并发漂移实施三层拦截：
 
-1. **第一层（确定性状态阻断）**：`classifyAnchor` 将未记录边判为 `UNRECORDED`、已记录边按双侧摘要变化判为 `ALIGNED (0,0)`、`DOC_AHEAD (Δ,0)`、`CODE_AHEAD (0,Δ)` 与 `CO_MODIFIED_UNVERIFIED (Δ,Δ)`；`isBlockingAnchor` 与 `isBlockingBasis` 将 `UNRECORDED`、`CODE_AHEAD`、`CO_MODIFIED_UNVERIFIED` 及 `basis` 的 `STALE` 均判为阻断态 [anchors:: [classifyAnchor](builtins/service-ledger.ts#L96-L108)] ^s02a02
+1. **第一层（确定性状态阻断）**：`classifyAnchor` 将未记录边判为 `UNRECORDED`、已记录边按双侧摘要变化判为 `ALIGNED (0,0)`、`DOC_AHEAD (Δ,0)`、`CODE_AHEAD (0,Δ)` 与 `CO_MODIFIED_UNVERIFIED (Δ,Δ)`；`isBlockingAnchor` 与 `isBlockingBasis` 将 `UNRECORDED`、`CODE_AHEAD`、`CO_MODIFIED_UNVERIFIED` 及 `basis` 的 `STALE` 均判为阻断态 [anchors:: [classifyAnchor](builtins/service-ledger.ts#L98-L110)] ^s02a02
 2. **第二层（成对差分对账卡 `Paired Anchor Diff` 与禁无脑盲签）**：对所有未对齐/未核验的 `anchors` 边，`check --close` 自动提取并排输出**“左侧单行 `^slug-id` 契约句前后 Diff ⇄ 右侧被锚定代码文件/区间 Git Diff”**的紧凑对账卡；`reactor sync` 禁止无参数静默全量盲吞未审对账卡，须指定已审目标或显式传入 `--reviewed`。
 3. **第三层（零历史偏见的独立 Subagent 审校 + 测试双重校验）**：在 Harness 闭合协议中，主 Agent 推进 `sync` 前**必须将 CLI 输出的成对差分对账卡交给不携带排障会话历史噪音的独立 Reviewer Subagent**，逐对挑刺代码常量、分支语义与边界行为是否偏离单行文档陈述，同时核验关联单测/E2E 测试通过；发现非预期漂移立即打回修正 `code` 或补写 `doc`。
 
@@ -52,7 +52,7 @@ phase: exploring
 ## 4. 按闭环需求定制的极简 CLI 表面（五子命令）
 
 所有子命令支持人类可读默认视图与 `REACTOR_AGENT=1` / `--format toon|json` 紧凑机器视图。
-CLI 顶层入口经 `parseCliArgs` 解析参数后短路打印 `--help` 用法或分发 `init / status / inspect / check / sync` 五子命令，捕获异常时经 `unwrapError` 解包并映射 `process.exitCode` 为 `2`（`ReactorConfigError`）、`3`（`ReactorInputError`）或 `1` [anchors:: [cliEntry](cli/index.ts#L214-L233)] ^s02a03
+CLI 顶层入口经 `parseCliArgs` 解析参数后短路打印 `--help` 用法或分发 `init / status / inspect / check / sync` 五子命令，捕获异常时经 `unwrapError` 解包并映射 `process.exitCode` 为 `2`（`ReactorConfigError`）、`3`（`ReactorInputError`）或 `1` [anchors:: [cliEntry](cli/index.ts#L215-L234)] ^s02a03
 
 1. `reactor init`：初始化 `reactor.toml`、`.reactor/ledger.toml` 空水位线与 Agent `SKILL.md` 闭合审校协议（`exit 0`）。
 2. `reactor status`：总览双侧树哈希偏序、相态分布、未决待办、1-hop `stale` 与待审校 `(Δ,Δ)` 计数（恒 `exit 0`）。
