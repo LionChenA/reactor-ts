@@ -228,4 +228,24 @@ describe("extractRelationsPlugin masking, custom relations, and disposal", () =>
       await host.dispose();
     }
   });
+
+  test("emits doc/malformed-relation for known dataview fields lacking links and resolves frontmatter aliases", async () => {
+    const nodes = [
+      doc("docs/a.md", "---\nreactor: true\n---\n[basis:: plain-target]\n[basis:: [[spec-alias#^c1]]]\n[note:: plain prose note]\n[toString:: prototype key]\n"),
+      doc("docs/specs/S-01.md", "---\nreactor: true\naliases: [spec-alias]\n---\nContract ^c1\n"),
+    ];
+    const host = createReactor();
+    host.use(docServicePlugin, {});
+    host.use(extractRelationsPlugin, undefined);
+    await host.boot();
+    try {
+      const res = await host.run({ snapshot: createMemorySnapshot(nodes) });
+      expect(res.edges.map((e) => e.to)).toEqual([{ uri: "docs/specs/S-01.md", anchor: "^c1" }]);
+      expect(res.diagnostics.map((d) => ({ code: d.code, line: d.at.lineStart }))).toEqual([
+        { code: "doc/malformed-relation", line: 4 },
+      ]);
+    } finally {
+      await host.dispose();
+    }
+  });
 });

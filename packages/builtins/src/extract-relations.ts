@@ -1,4 +1,4 @@
-import { definePlugin, type Edge, type Location, type Node, type Services } from "@reactor/core";
+import { definePlugin, type Diagnostic, type Edge, type Location, type Node, type Services } from "@reactor/core";
 import { sha256_16 } from "./digest";
 
 export interface ExtractRelationsConfig {
@@ -7,12 +7,15 @@ export interface ExtractRelationsConfig {
 
 type DocSvc = Services["doc"];
 type Cfg = Awaited<ReturnType<DocSvc["loadConfig"]>>;
+type ParsedDoc = Awaited<ReturnType<DocSvc["parseDoc"]>>;
 type LineEntry = { readonly line: number; readonly raw: string; readonly blockId?: string };
 
 interface ExtractEnv {
   readonly nodes: readonly Node[];
+  readonly mentionNodes: readonly Node[];
   readonly docSvc: DocSvc;
   readonly cfg: Cfg;
+  readonly parsedDocs: ReadonlyMap<string, ParsedDoc>;
   readonly includeMentions: boolean;
 }
 
@@ -95,7 +98,7 @@ function extractLinks(text: string): readonly { kind: "wiki" | "md"; target: str
 
 function extractDocEdges(doc: { readonly uri: string; readonly lines: readonly LineEntry[] }, env: ExtractEnv): Edge[] {
   const edges: Edge[] = [];
-  const { nodes, docSvc, cfg, includeMentions } = env;
+  const { nodes, mentionNodes, docSvc, cfg, parsedDocs, includeMentions } = env;
   for (const line of doc.lines) {
     const masked = maskInlineCode(line.raw);
     const taskMatch = TASK_RE.exec(masked);
@@ -108,11 +111,12 @@ function extractDocEdges(doc: { readonly uri: string; readonly lines: readonly L
       : { uri: doc.uri, lineStart: line.line, lineEnd: line.line };
 
     for (const field of fields) {
-      const relSpec = cfg.relations[field.rel];
+      const relSpec = Object.hasOwn(cfg.relations, field.rel) ? cfg.relations[field.rel] : undefined;
       const unknownRel = relSpec === undefined;
       for (const link of extractLinks(field.value)) {
         if (EXTERNAL_SCHEME_RE.test(link.target)) continue;
-        const resolved = docSvc.resolveTarget(doc.uri, link.target, relSpec, nodes, cfg);
+        const pool = field.rel === "mentions" ? mentionNodes : nodes;
+        const resolved = docSvc.resolveTarget(doc.uri, link.target, relSpec, pool, cfg, parsedDocs);
         edges.push({
           from,
           to: resolved.location,
@@ -134,7 +138,7 @@ function extractDocEdges(doc: { readonly uri: string; readonly lines: readonly L
     if (taskState !== undefined && !convertedDone) {
       for (const link of extractLinks(remainder)) {
         if (EXTERNAL_SCHEME_RE.test(link.target) || link.target.startsWith("#")) continue;
-        const resolved = docSvc.resolveTarget(doc.uri, link.target, cfg.relations["plans"], nodes, cfg);
+        const resolved = docSvc.resolveTarget(doc.uri, link.target, cfg.relations["plans"], nodes, cfg, parsedDocs);
         edges.push({
           from,
           to: resolved.location,
@@ -146,7 +150,7 @@ function extractDocEdges(doc: { readonly uri: string; readonly lines: readonly L
     } else if (includeMentions) {
       for (const link of extractLinks(remainder)) {
         if (EXTERNAL_SCHEME_RE.test(link.target) || link.target.startsWith("#")) continue;
-        const resolved = docSvc.resolveTarget(doc.uri, link.target, link.kind === "md" ? undefined : cfg.relations["mentions"], nodes, cfg);
+        const resolved = docSvc.resolveTarget(doc.uri, link.target, link.kind === "md" ? undefined : cfg.relations["mentions"], mentionNodes, cfg, parsedDocs);
         if (link.kind === "md" && resolved.kind !== "doc-doc") continue;
         edges.push({ from, to: resolved.location, kind: resolved.kind, rel: "mentions", meta: { syntax: "prose", hasLineBlockId, rawLineDigest } });
       }
@@ -163,11 +167,31 @@ export const extractRelationsPlugin = definePlugin<ExtractRelationsConfig | unde
     const unregister = ctx.stage.extract(async (nodes, input) => {
       const cfg = await ctx.doc.loadConfig(input.snapshot);
       const parsedDocs = await ctx.doc.parseDocs(input.snapshot, nodes);
-      const env: ExtractEnv = { nodes, docSvc: ctx.doc, cfg, includeMentions };
+      const env: ExtractEnv = { nodes, mentionNodes: input.snapshot.nodes, docSvc: ctx.doc, cfg, parsedDocs, includeMentions };
       const edges: Edge[] = [];
       for (const parsed of parsedDocs.values()) edges.push(...extractDocEdges(parsed, env));
       return edges;
     });
-    ctx.effect(() => () => { unregister(); });
+    const unregAnalyze = ctx.stage.analyze(async ({ nodes, input }) => {
+      const [cfg, parsedDocs] = await Promise.all([ctx.doc.loadConfig(input.snapshot), ctx.doc.parseDocs(input.snapshot, nodes)]);
+      const out: Diagnostic[] = [];
+      for (const parsed of parsedDocs.values()) {
+        if (!parsed.governed) continue;
+        for (const line of parsed.lines) {
+          for (const field of scanDataviewFields(maskInlineCode(line.raw)).fields) {
+            if (!Object.hasOwn(cfg.relations, field.rel) || extractLinks(field.value).length > 0) continue;
+            out.push({
+              code: "doc/malformed-relation",
+              level: "error",
+              at: { uri: parsed.uri, lineStart: line.line, lineEnd: line.line },
+              message: `dataview field "${field.rel}::" in "${parsed.uri}" has no [[wikilink]] or [label](target) link`,
+              hint: "Use [[Doc]] or [label](path) inside [rel:: ...], or wrap literal syntax examples in backticks.",
+            });
+          }
+        }
+      }
+      return out;
+    });
+    ctx.effect(() => () => { unregister(); unregAnalyze(); });
   },
 });

@@ -39,6 +39,7 @@ export function useM1Preset(host: ReactorHost, config: M1PresetConfig = {}): Rea
   const inputCommon = {
     rootDir,
     includeState,
+    ...(config.configUri === undefined ? {} : { configUri: config.configUri }),
     ...(config.docExtensions === undefined ? {} : { docExtensions: config.docExtensions }),
     ...(config.ignoreDirs === undefined ? {} : { ignoreDirs: config.ignoreDirs }),
   };

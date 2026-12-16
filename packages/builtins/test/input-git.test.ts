@@ -247,3 +247,16 @@ test("includeState=false preserves reactor.toml and .reactor/ledger.toml readCon
     await host.dispose();
   }
 });
+
+test("honors reactor.toml workspace doc_extensions and ignore_dirs on staged and rev targets", async () => {
+  const dir = await makeGitRepo();
+  await write(dir, "reactor.toml", 'version = 1\n\n[workspace]\ndoc_extensions = [".rst"]\nignore_dirs = ["skipdir"]\n');
+  await write(dir, "docs/spec.rst", "# Spec\n");
+  await write(dir, "skipdir/drop.rst", "# Drop\n");
+  await git(dir, ["add", "reactor.toml", "docs/spec.rst", "skipdir/drop.rst"]);
+  const staged = await loadGitRunInput({ rootDir: dir, target: "staged", includeState: false });
+  expect(staged.snapshot.nodes.map((n) => n.uri)).toEqual(["docs/spec.rst"]);
+  await git(dir, ["commit", "-m", "rst"]);
+  const revRun = await loadGitRunInput({ rootDir: dir, target: { rev: "HEAD" }, includeState: false });
+  expect(revRun.snapshot.nodes.map((n) => n.uri)).toEqual(["docs/spec.rst"]);
+});

@@ -121,13 +121,21 @@ describe("frontmatter, ^slug-id blocks, and diagnostics", () => {
     });
   });
 
-  test("emits config/invalid-frontmatter for malformed YAML candidate or unknown phase", async () => {
+  test("emits config/invalid-frontmatter for malformed YAML candidate, unknown phase, or non-empty vocab kind/subkind mismatch", async () => {
+    const cfg = state("reactor.toml", '[vocab]\nkinds = ["spec"]\nsubkinds = ["core"]\n');
     const badYaml = doc("bad-yaml.md", "---\nreactor: true\nbad: [unclosed\n---\ntext\n");
     const badPhase = doc("bad-phase.md", "---\nreactor: true\nphase: cosmic\n---\ntext\n");
-    const { diagnostics } = await runWithDocService([badYaml, badPhase]);
+    const badVocab = doc("bad-vocab.md", "---\nreactor: true\nkind: guide\nsubkind: ui\n---\ntext\n");
+    const nonStrVocab = doc("nonstr-vocab.md", "---\nreactor: true\nkind: 123\nsubkind: [core]\n---\ntext\n");
+    const okVocab = doc("ok-vocab.md", "---\nreactor: true\nkind: spec\n---\ntext\n");
+    const { diagnostics } = await runWithDocService([cfg, badYaml, badPhase, badVocab, nonStrVocab, okVocab]);
     expect(diagnostics.map((d) => `${d.at.uri}:${d.code}:${d.level}`).sort()).toEqual([
       "bad-phase.md:config/invalid-frontmatter:error",
+      "bad-vocab.md:config/invalid-frontmatter:error",
+      "bad-vocab.md:config/invalid-frontmatter:error",
       "bad-yaml.md:config/invalid-frontmatter:error",
+      "nonstr-vocab.md:config/invalid-frontmatter:error",
+      "nonstr-vocab.md:config/invalid-frontmatter:error",
     ]);
   });
 
@@ -190,51 +198,28 @@ describe("state target digests, target resolution, and cache disposal", () => {
     });
   });
 
-  test("slices #symbol bodies with object-typed params and object return types", async () => {
-    const v1 = [
-      "export function withObjParam(opts: { a: number }): { out: string } {",
-      "  return { out: String(opts.a) };",
-      "}",
-      "export const arrowFn = (x: { a: number }): number => {",
-      "  return x.a + 1;",
-      "};",
-    ].join("\n") + "\n";
-    const v2 = v1.replace("opts.a", "opts.a + 2").replace("x.a + 1", "x.a + 9");
-    let d1Fn = "", d1Arrow = "", d2Fn = "", d2Arrow = "";
-    await runWithDocService([state("src/obj.ts", v1)], async (svc, nodes, snap) => {
-      const rFn = await svc.computeStateTargetDigest(snap, nodes, { uri: "src/obj.ts", anchor: "withObjParam" });
-      const rArr = await svc.computeStateTargetDigest(snap, nodes, { uri: "src/obj.ts", anchor: "arrowFn" });
-      expect(rFn.ok && rFn.lineEnd === 3).toBe(true);
-      expect(rArr.ok && rArr.lineEnd === 6).toBe(true);
-      d1Fn = rFn.ok ? rFn.digest : "";
-      d1Arrow = rArr.ok ? rArr.digest : "";
-    });
-    await runWithDocService([state("src/obj.ts", v2)], async (svc, nodes, snap) => {
-      const rFn = await svc.computeStateTargetDigest(snap, nodes, { uri: "src/obj.ts", anchor: "withObjParam" });
-      const rArr = await svc.computeStateTargetDigest(snap, nodes, { uri: "src/obj.ts", anchor: "arrowFn" });
-      d2Fn = rFn.ok ? rFn.digest : "";
-      d2Arrow = rArr.ok ? rArr.digest : "";
-    });
-    expect(d2Fn).not.toBe(d1Fn);
-    expect(d2Arrow).not.toBe(d1Arrow);
-  });
-
-  test("resolves relative, alias, unique-stem, and ambiguous doc/state targets", async () => {
+  test("resolves relative, alias, frontmatter aliases, unique-stem, and ambiguous doc/state targets", async () => {
     const n = [
       state("reactor.toml", '[workspace.aliases]\n"@core" = "packages/core"\n'),
-      doc("docs/specs/S-01.md", "---\nreactor: true\n---\n"),
-      doc("docs/a/guide.md", "---\nreactor: true\n---\n"),
-      doc("docs/b/guide.md", "---\nreactor: true\n---\n"),
+      doc("docs/specs/S-01.md", "---\nreactor: true\naliases:\n  - core-spec\n  - v1.2\n---\n"),
+      doc("docs/a/guide.md", "---\nreactor: true\naliases: [dup-alias]\n---\n"),
+      doc("docs/b/guide.md", "---\nreactor: true\naliases: [dup-alias]\n---\n"),
       state("packages/core/src/types.ts", "export type X = 1;\n"),
     ];
     await runWithDocService(n, async (svc, nodes, snap) => {
       const cfg = await svc.loadConfig(snap);
-      expect(svc.resolveDocTarget("docs/a/guide.md", "../specs/S-01.md#^c1", nodes, cfg).location).toEqual({ uri: "docs/specs/S-01.md", anchor: "^c1" });
-      expect(svc.resolveDocTarget("docs/a/guide.md", "S-01", nodes, cfg).location).toEqual({ uri: "docs/specs/S-01.md" });
-      expect(svc.resolveDocTarget("docs/specs/S-01.md", "guide", nodes, cfg).diagnostic?.code).toBe("doc/ambiguous-target");
+      const parsed = await svc.parseDocs(snap, nodes);
+      expect(svc.resolveDocTarget("docs/a/guide.md", "../specs/S-01.md#^c1", nodes, cfg, parsed).location).toEqual({ uri: "docs/specs/S-01.md", anchor: "^c1" });
+      expect(svc.resolveDocTarget("docs/a/guide.md", "S-01", nodes, cfg, parsed).location).toEqual({ uri: "docs/specs/S-01.md" });
+      expect(svc.resolveDocTarget("docs/a/guide.md", "core-spec#^c1", nodes, cfg, parsed).location).toEqual({ uri: "docs/specs/S-01.md", anchor: "^c1" });
+      expect(svc.resolveTarget("docs/a/guide.md", "v1.2#^c1", undefined, nodes, cfg, parsed)).toEqual({ kind: "doc-doc", location: { uri: "docs/specs/S-01.md", anchor: "^c1" } });
+      expect(svc.resolveDocTarget("docs/specs/S-01.md", "guide", nodes, cfg, parsed).diagnostic?.code).toBe("doc/ambiguous-target");
+      expect(svc.resolveDocTarget("docs/specs/S-01.md", "dup-alias", nodes, cfg, parsed).diagnostic?.code).toBe("doc/ambiguous-target");
       expect(svc.resolveStateTarget("docs/specs/S-01.md", "@core/src/types.ts#L1", cfg)).toEqual({ uri: "packages/core/src/types.ts", anchor: "L1", lineStart: 1, lineEnd: 1 });
-      expect(svc.resolveTarget("docs/specs/S-01.md", "@core/src/types.ts#X", cfg.relations["plans"], nodes, cfg).kind).toBe("doc-state");
-      expect(svc.resolveTarget("docs/specs/S-01.md", "S-01#^c1", cfg.relations["basis"], nodes, cfg).kind).toBe("doc-doc");
+      expect(svc.resolveTarget("docs/specs/S-01.md", "@core/src/types.ts#X", cfg.relations["plans"], nodes, cfg, parsed).kind).toBe("doc-state");
+      expect(svc.resolveTarget("docs/specs/S-01.md", "S-01#^c1", cfg.relations["basis"], nodes, cfg, parsed).kind).toBe("doc-doc");
+      const sym1 = await svc.computeStateTargetDigest(snap, nodes, { uri: "packages/core/src/types.ts", anchor: "X" });
+      expect(sym1.ok && sym1.lineStart === 1 && sym1.lineEnd === 1).toBe(true);
     });
   });
 

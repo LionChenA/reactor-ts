@@ -140,6 +140,40 @@ describe("collectPairedAnchorDiffs", () => {
     const noGitCards = await collectPairedAnchorDiffs({ input: workInput, evalState: evWork });
     expect(noGitCards.find((c) => c.from === "docs/spec.md#^c1")?.docBefore).toBe("Tax rate is 5%.");
   });
+
+  test("preserves #symbol resolved line range for git hunk filtering and fallback slicing", async () => {
+    const dir = await makeGitFixture({
+      "docs/spec.md": "---\nreactor: true\n---\nTax rate is 5%. ^c1\nLimit stays 10. ^c2\n",
+      "src/calc.ts": "export const header = 1;\n\n\n\n\n\n\n\n\nexport function tax(): number {\n  return 5;\n}\nexport function limit(): number {\n  return 10;\n}\n",
+    });
+    extraDirs.push(dir);
+    const symEdges: Edge[] = [
+      { from: { uri: "docs/spec.md", anchor: "^c1", lineStart: 4 }, to: { uri: "src/calc.ts", anchor: "tax" }, kind: "doc-state", rel: "anchors" },
+      { from: { uri: "docs/spec.md", anchor: "^c2", lineStart: 5 }, to: { uri: "src/calc.ts", anchor: "limit" }, kind: "doc-state", rel: "anchors" },
+    ];
+    const headRev = (await gitFixture(dir, ["rev-parse", "HEAD"])).trim();
+    const ev0 = await evaluateRepo(await loadGitRunInput({ rootDir: dir, includeState: true }), symEdges);
+    const emptyL: ParsedLedger = { exists: false, version: 1, baseDocTree: sha256_16(""), baseCodeTree: sha256_16(""), blocks: new Map(), edges: new Map() };
+    await writeFixtureFiles(dir, { ".reactor/ledger.toml": advanceLedger(emptyL, ev0, { reviewedAll: true, headRev }).toml });
+    await commitFixture(dir, "sync sym baseline");
+    await writeFixtureFiles(dir, {
+      "src/calc.ts": "export const header = 999;\n\n\n\n\n\n\n\n\nexport function tax(): number {\n  return 12;\n}\nexport function limit(): number {\n  return 10;\n}\n",
+    });
+    const evWork = await evaluateRepo(await loadGitRunInput({ rootDir: dir, includeState: true }), symEdges);
+    const cards = await collectPairedAnchorDiffs({ rootDir: dir, input: await loadGitRunInput({ rootDir: dir, includeState: true }), evalState: evWork });
+    expect(cards.find((c) => c.to === "src/calc.ts#tax")?.codeDiff).toContain("return 12;");
+    expect(cards.find((c) => c.to === "src/calc.ts#tax")?.codeDiff).not.toContain("header = 999");
+
+    const unrecDoc = "---\nreactor: true\n---\nTax rate is 5%. ^c1\nLimit stays 10. ^c2\n";
+    const unrecCode = "export const header = 999;\n\n\n\n\n\n\n\n\nexport function tax(): number {\n  return 12;\n}\nexport function limit(): number {\n  return 10;\n}\n";
+    const unrecSnap = createMemorySnapshot([
+      { uri: "docs/spec.md", kind: "doc", digest: sha256_16(unrecDoc), content: unrecDoc },
+      { uri: "src/calc.ts", kind: "state", digest: sha256_16(unrecCode), content: unrecCode },
+    ]);
+    const unrecEv = await evaluateRepo({ snapshot: unrecSnap }, symEdges.slice(1));
+    const unrecCards = await collectPairedAnchorDiffs({ input: { snapshot: unrecSnap }, evalState: unrecEv });
+    expect(unrecCards[0]?.codeDiff).toBe("@@ L13-L15 @@\n+export function limit(): number {\n+  return 10;\n+}");
+  });
 });
 
 describe("buildInitTemplates", () => {

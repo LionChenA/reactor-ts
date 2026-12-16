@@ -3,11 +3,11 @@ import type { Diagnostic, Location, Node, Snapshot } from "@reactor/core";
 import { definePlugin } from "@reactor/core";
 import { normLf, ReactorConfigError, sha256_16 } from "./digest";
 import { DEFAULT_DOC_EXTENSIONS, isDocUri } from "./doc-extensions";
+import { findSymbolRange } from "./symbol-range";
 
 export { ReactorConfigError };
 export const BLOCK_ID_RE = /\s+\^([a-zA-Z0-9][a-zA-Z0-9-_]*)\s*$/;
 const FENCE_RE = /^\s*(```|~~~)/, LINE_RANGE_RE = /^L(\d+)(?:-L?(\d+))?$/;
-const SYMBOL_DECL_RE = /^\s*(?:export\s+(?:default\s+)?)?(?:declare\s+)?(?:async\s+)?(?:function\*?|class|interface|type|const|let|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/;
 
 export type RelationKind = "doc-doc" | "doc-state" | "any";
 export interface RelationSpec { readonly kind: RelationKind; readonly acyclic?: boolean; readonly staleHop?: number; readonly tracked?: boolean; readonly closeGate?: boolean; readonly forbidActiveDependents?: boolean; }
@@ -34,9 +34,9 @@ export interface DocService {
   parseDoc(snapshot: Snapshot, node: Node, config?: WorkspaceConfig): Promise<ParsedDoc>;
   parseDocs(snapshot: Snapshot, nodes: readonly Node[]): Promise<ReadonlyMap<string, ParsedDoc>>;
   computeStateTargetDigest(snapshot: Snapshot, nodes: readonly Node[], target: Location): Promise<StateDigestResult>;
-  resolveDocTarget(fromDocUri: string, rawTarget: string, nodes: readonly Node[], config: WorkspaceConfig): { readonly location: Location; readonly diagnostic?: Diagnostic };
+  resolveDocTarget(fromDocUri: string, rawTarget: string, nodes: readonly Node[], config: WorkspaceConfig, parsedDocs?: ReadonlyMap<string, ParsedDoc>): { readonly location: Location; readonly diagnostic?: Diagnostic };
   resolveStateTarget(fromDocUri: string, rawTarget: string, config: WorkspaceConfig): Location;
-  resolveTarget(fromDocUri: string, rawTarget: string, relSpec: RelationSpec | undefined, nodes: readonly Node[], config: WorkspaceConfig): ResolvedTarget;
+  resolveTarget(fromDocUri: string, rawTarget: string, relSpec: RelationSpec | undefined, nodes: readonly Node[], config: WorkspaceConfig, parsedDocs?: ReadonlyMap<string, ParsedDoc>): ResolvedTarget;
 }
 declare module "@reactor/core" { interface Services { doc: DocService; } }
 
@@ -113,47 +113,20 @@ function parseDocContent(uri: string, content: string, config: WorkspaceConfig):
     lines.push({ line: lineNo, raw, ...(blockId !== undefined ? { blockId } : {}) });
   }
   const optStr = (k: string): string | undefined => (typeof frontmatter?.[k] === "string" ? frontmatter[k] : undefined);
+  const rawKind = frontmatter?.["kind"], rawSubkind = frontmatter?.["subkind"];
   const kind = optStr("kind"), subkind = optStr("subkind"), state = optStr("state"), title = optStr("title");
+  if (governed && config.vocab.kinds.length > 0 && rawKind !== undefined && (typeof rawKind !== "string" || !config.vocab.kinds.includes(rawKind))) {
+    diagnostics.push(errDiag("config/invalid-frontmatter", { uri, lineStart: 1, lineEnd: 1 }, `unknown kind "${String(rawKind)}"`));
+  }
+  if (governed && config.vocab.subkinds.length > 0 && rawSubkind !== undefined && (typeof rawSubkind !== "string" || !config.vocab.subkinds.includes(rawSubkind))) {
+    diagnostics.push(errDiag("config/invalid-frontmatter", { uri, lineStart: 1, lineEnd: 1 }, `unknown subkind "${String(rawSubkind)}"`));
+  }
   return {
     uri, governed, phase: phase === "" ? "exploring" : phase,
     ...(kind !== undefined ? { kind } : {}), ...(subkind !== undefined ? { subkind } : {}), ...(state !== undefined ? { state } : {}), ...(title !== undefined ? { title } : {}),
     tags: toStrList(frontmatter?.["tags"]), aliases: toStrList(frontmatter?.["aliases"]),
     legacyKeys: frontmatter === null ? [] : LEGACY_KEYS.filter((k) => k in frontmatter), frontmatter, bodyLine, lines, blocks, diagnostics,
   };
-}
-function peekNextCodeChar(physLines: readonly string[], startLine: number, startCol: number): string | undefined {
-  for (let i = startLine, inBlock = false; i < physLines.length; i++) {
-    const line = physLines[i] ?? "";
-    for (let j = i === startLine ? startCol : 0; j < line.length; j++) {
-      const ch = line[j] ?? "", next = line[j + 1] ?? "";
-      if (inBlock) { if (ch === "*" && next === "/") { inBlock = false; j++; } continue; }
-      if (ch === "/" && next === "/") break;
-      if (ch === "/" && next === "*") { inBlock = true; j++; continue; }
-      if (!/\s/.test(ch)) return ch;
-    }
-  }
-  return undefined;
-}
-function findSymbolRange(physLines: readonly string[], symbol: string): { readonly start: number; readonly end: number } | undefined {
-  const start = physLines.findIndex((l) => SYMBOL_DECL_RE.exec(l)?.[1] === symbol);
-  if (start < 0) return undefined;
-  for (let i = start, braces = 0, parens = 0, sawBrace = false, inBlock = false; i < physLines.length; i++) {
-    const line = physLines[i] ?? "";
-    for (let j = 0, quote: string | null = null; j < line.length; j++) {
-      const ch = line[j] ?? "", next = line[j + 1] ?? "";
-      if (inBlock) { if (ch === "*" && next === "/") { inBlock = false; j++; } continue; }
-      if (quote !== null) { if (ch === "\\") { j++; continue; } if (ch === quote) quote = null; continue; }
-      if (ch === "/" && next === "/") break;
-      if (ch === "/" && next === "*") { inBlock = true; j++; continue; }
-      if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
-      if (ch === "(" || ch === "[") parens++;
-      else if (ch === ")" || ch === "]") parens = Math.max(0, parens - 1);
-      else if (parens === 0 && ch === "{") { braces++; sawBrace = true; }
-      else if (parens === 0 && ch === "}") { braces--; if (sawBrace && braces === 0) { const nc = peekNextCodeChar(physLines, i, j + 1); if (nc !== undefined && "{=:|&?".includes(nc)) { sawBrace = false; continue; } return { start, end: i }; } }
-      else if (ch === ";" && !sawBrace && braces === 0 && parens === 0) return { start, end: i };
-    }
-  }
-  return { start, end: physLines.length - 1 };
 }
 const splitTarget = (raw: string): { readonly path: string; readonly anchor?: string } => { const hash = raw.indexOf("#"); if (hash < 0) return { path: raw }; const a = raw.slice(hash + 1); return a === "" ? { path: raw.slice(0, hash) } : { path: raw.slice(0, hash), anchor: a }; };
 const expandAlias = (raw: string, aliases: Readonly<Record<string, string>>): string => { for (const k of Object.keys(aliases).sort((a, b) => b.length - a.length)) { const m = aliases[k]; if (m !== undefined && (raw === k || raw.startsWith(`${k}/`))) return `${m}${raw.slice(k.length)}`; } return raw; };
@@ -190,7 +163,7 @@ export const docServicePlugin = definePlugin<DocServiceConfig | undefined>({
         const sym = target.anchor ?? "", found = findSymbolRange(physLines, sym);
         return found === undefined ? { ok: false, diagnostic: errDiag("anchor/missing-symbol", target, `missing symbol "${sym}"`) } : { ok: true, digest: sha256_16(physLines.slice(found.start, found.end + 1).join("\n")), lineStart: found.start + 1, lineEnd: found.end + 1 };
       },
-      resolveDocTarget(fromDocUri, rawTarget, nodes, cfg) {
+      resolveDocTarget(fromDocUri, rawTarget, nodes, cfg, parsedDocs) {
         const { path, anchor } = splitTarget(rawTarget), tail = anchor !== undefined ? { anchor } : {};
         if (path === "") return { location: { uri: fromDocUri, ...tail } };
         const expanded = expandAlias(path, cfg.aliases), docUris = nodes.filter((n) => n.kind === "doc").map((n) => n.uri), docSet = new Set(docUris);
@@ -199,7 +172,9 @@ export const docServicePlugin = definePlugin<DocServiceConfig | undefined>({
         const repoHit = hit(normalize(expanded)) ?? hit(normalize(join(dirname(fromDocUri), expanded)));
         if (repoHit !== undefined) return { location: { uri: repoHit, ...tail } };
         if (!expanded.includes("/")) {
-          const matches = docUris.filter((u) => { const b = u.split("/").at(-1) ?? ""; return b === expanded || b.replace(/\.[^.]+$/, "") === expanded; });
+          const seen = new Set<string>(docUris.filter((u) => { const b = u.split("/").at(-1) ?? ""; return b === expanded || b.replace(/\.[^.]+$/, "") === expanded; }));
+          if (parsedDocs !== undefined) for (const d of parsedDocs.values()) if (d.governed && docSet.has(d.uri) && d.aliases.includes(expanded)) seen.add(d.uri);
+          const matches = [...seen];
           if (matches.length === 1 && matches[0] !== undefined) return { location: { uri: matches[0], ...tail } };
           if (matches.length > 1) return { location: { uri: expanded, ...tail }, diagnostic: errDiag("doc/ambiguous-target", { uri: fromDocUri }, `ambiguous target "${expanded}"`, matches.map((u) => ({ uri: u }))) };
         }
@@ -212,12 +187,14 @@ export const docServicePlugin = definePlugin<DocServiceConfig | undefined>({
         if (lr !== null && anchor !== undefined) return { uri, anchor, lineStart: Number(lr[1]), lineEnd: lr[2] !== undefined ? Number(lr[2]) : Number(lr[1]) };
         return anchor !== undefined ? { uri, anchor } : { uri };
       },
-      resolveTarget(fromDocUri, rawTarget, relSpec, nodes, cfg) {
+      resolveTarget(fromDocUri, rawTarget, relSpec, nodes, cfg, parsedDocs) {
         if (relSpec?.kind === "doc-state") return { kind: "doc-state", location: service.resolveStateTarget(fromDocUri, rawTarget, cfg) };
-        if (relSpec?.kind === "doc-doc") return { kind: "doc-doc", ...service.resolveDocTarget(fromDocUri, rawTarget, nodes, cfg) };
+        if (relSpec?.kind === "doc-doc") return { kind: "doc-doc", ...service.resolveDocTarget(fromDocUri, rawTarget, nodes, cfg, parsedDocs) };
         const { path } = splitTarget(rawTarget), stateLoc = service.resolveStateTarget(fromDocUri, rawTarget, cfg);
-        if ((path !== "" && !isDocUri(path, cfg.docExtensions) && nodes.some((n) => n.kind === "state" && n.uri === stateLoc.uri)) || (path.includes(".") && !isDocUri(path, cfg.docExtensions))) return { kind: "doc-state", location: stateLoc };
-        return { kind: "doc-doc", ...service.resolveDocTarget(fromDocUri, rawTarget, nodes, cfg) };
+        const docSet = new Set(nodes.filter((n) => n.kind === "doc").map((n) => n.uri));
+        const hasDocAlias = parsedDocs !== undefined && !path.includes("/") && [...parsedDocs.values()].some((d) => d.governed && docSet.has(d.uri) && d.aliases.includes(path));
+        if (!hasDocAlias && ((path !== "" && !isDocUri(path, cfg.docExtensions) && nodes.some((n) => n.kind === "state" && n.uri === stateLoc.uri)) || (path.includes(".") && !isDocUri(path, cfg.docExtensions)))) return { kind: "doc-state", location: stateLoc };
+        return { kind: "doc-doc", ...service.resolveDocTarget(fromDocUri, rawTarget, nodes, cfg, parsedDocs) };
       },
     };
     ctx.provide("doc", service);

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { definePlugin } from "@reactor/core";
 import type { ChangeSet, Node, RunInput, Snapshot } from "@reactor/core";
 import { decodeUtf8OrBinary, type DecodedContent } from "./digest";
-import { isDocUri } from "./doc-extensions";
+import { isDocUri, parseWorkspaceInputToml } from "./doc-extensions";
 import { inputError, readBlobBytesBatch, runGit } from "./git-plumbing";
 
 export type GitTarget = "worktree" | "staged" | { readonly rev: string };
@@ -15,6 +15,7 @@ export interface GitInputConfig {
   readonly includeState?: boolean;
   readonly ignoreDirs?: readonly string[];
   readonly docExtensions?: readonly string[];
+  readonly configUri?: string;
   readonly historyLimit?: number;
 }
 
@@ -22,12 +23,13 @@ interface SnapshotContext {
   readonly rootDir: string;
   readonly includeState: boolean;
   readonly docExtensions: readonly string[] | undefined;
+  readonly configUri: string;
   readonly ignore: ReadonlySet<string>;
   readonly oidCache: Map<string, DecodedContent>;
 }
 
 const ALWAYS_IGNORE_SEGMENTS = new Set([".git", ".omo", "node_modules"]);
-const DEFAULT_IGNORE_DIRS: readonly string[] = ["archive", ".wayfinder", ".omo"];
+const DEFAULT_IGNORE_DIRS: readonly string[] = ["target", "dist", "archive", ".wayfinder"];
 const SPECIAL_STATE_URIS = new Set(["reactor.toml", ".reactor/ledger.toml"]);
 const COMMIT_MARKER = "__REACTOR_COMMIT__";
 
@@ -84,7 +86,7 @@ async function makeOidSnapshot(ctx: SnapshotContext, oidByUri: ReadonlyMap<strin
     if (isDocUri(uri, ctx.docExtensions) || ctx.includeState) {
       keptEntries.push([uri, oid]);
       readableOidByUri.set(uri, oid);
-    } else if (SPECIAL_STATE_URIS.has(uri)) {
+    } else if (SPECIAL_STATE_URIS.has(uri) || uri === ctx.configUri) {
       readableOidByUri.set(uri, oid);
     }
   }
@@ -133,7 +135,7 @@ async function makeWorktreeSnapshot(ctx: SnapshotContext, meta: Readonly<Record<
   const track = (uri: string, oid?: string): void => {
     if (isIgnored(uri, ctx.ignore)) return;
     const keep = isDocUri(uri, ctx.docExtensions) || ctx.includeState;
-    if (!keep && !SPECIAL_STATE_URIS.has(uri)) return;
+    if (!keep && !SPECIAL_STATE_URIS.has(uri) && uri !== ctx.configUri) return;
     if (keep) keptUris.add(uri);
     if (oid !== undefined && !dirtyUris.has(uri)) cleanReadableOid.set(uri, oid);
     else diskReadable.add(uri);
@@ -221,16 +223,22 @@ async function materialize(ctx: SnapshotContext, target: GitTarget): Promise<Sna
   return makeWorktreeSnapshot(ctx, gitMeta(target));
 }
 
+async function readTargetConfig(rootDir: string, target: GitTarget, configUri: string): Promise<string | undefined> {
+  if (target === "worktree") { const b = await readWorktreeFile(rootDir, configUri); return b === undefined ? undefined : decodeUtf8OrBinary(b).text; }
+  const res = await runGit(rootDir, ["show", target === "staged" ? `:${configUri}` : `${target.rev}:${configUri}`]);
+  return res.ok ? res.text : undefined;
+}
+
 export async function loadGitRunInput(config: GitInputConfig): Promise<RunInput> {
   await assertWorkTree(config.rootDir);
+  const target = config.target ?? "worktree", configUri = config.configUri ?? "reactor.toml";
+  const ws = config.docExtensions === undefined || config.ignoreDirs === undefined
+    ? parseWorkspaceInputToml(await readTargetConfig(config.rootDir, target, configUri)) : {};
   const ctx: SnapshotContext = {
-    rootDir: config.rootDir,
-    includeState: config.includeState === true,
-    docExtensions: config.docExtensions,
-    ignore: new Set(config.ignoreDirs ?? DEFAULT_IGNORE_DIRS),
-    oidCache: new Map<string, DecodedContent>(),
+    rootDir: config.rootDir, includeState: config.includeState === true, configUri,
+    docExtensions: config.docExtensions ?? ws.docExtensions,
+    ignore: new Set(config.ignoreDirs ?? ws.ignoreDirs ?? DEFAULT_IGNORE_DIRS), oidCache: new Map<string, DecodedContent>(),
   };
-  const target = config.target ?? "worktree";
   const snapshot = await materialize(ctx, target);
   const base = config.base === undefined ? undefined : await materialize(ctx, config.base);
   const historyLimit = config.historyLimit ?? 0;

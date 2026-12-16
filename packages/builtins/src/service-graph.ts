@@ -198,12 +198,15 @@ export const graphServicePlugin = definePlugin<GraphServiceConfig>({
           diagnostics.push(errorDiag("graph/broken-anchor", at, docNode.uri, `broken anchor: ${prefix} "${docNode.uri}#${anchor}" which does not exist`));
         }
       };
+      const snapshotDocs = new Set(input.snapshot.nodes.filter((n) => n.kind === "doc").map((n) => n.uri));
       if (checkBrokenLinks) {
         for (const edge of edges) {
           if (edge.kind === "doc-doc") {
             const target = graph.getNode(edge.to.uri);
-            if (target === undefined) diagnostics.push(errorDiag("graph/broken-link", edge.from, edge.to.uri, `broken link: rel "${edge.rel}" points to "${edge.to.uri}" which is not in the node set`));
-            else if (target.kind === "doc") await checkAnchor(target, edge.to.anchor, edge.from, `rel "${edge.rel}" points to`);
+            if (target === undefined) {
+              if (edge.rel === "mentions" && snapshotDocs.has(edge.to.uri)) continue;
+              diagnostics.push(errorDiag("graph/broken-link", edge.from, edge.to.uri, `broken link: rel "${edge.rel}" points to "${edge.to.uri}" which is not in the node set`));
+            } else if (target.kind === "doc") await checkAnchor(target, edge.to.anchor, edge.from, `rel "${edge.rel}" points to`);
           } else if (edge.meta?.["origin"] === "code-todo") {
             const docNode = graph.getNode(edge.from.uri);
             if (docNode === undefined || docNode.kind !== "doc") diagnostics.push(errorDiag("graph/broken-link", edge.to, edge.from.uri, `broken link: code-todo references "${edge.from.uri}" which is not in the doc node set`));
