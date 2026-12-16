@@ -27,4 +27,11 @@ becomes public (GitHub Free does not offer Rulesets on private repositories).
 bun install
 bun run typecheck
 bun test
+bun run check:reactor
+```
+
+Optional git hook (`pre-commit` running `reactor check --staged`):
+
+```bash
+git config core.hooksPath .githooks
 ```

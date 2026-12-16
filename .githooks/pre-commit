@@ -1,0 +1,8 @@
+#!/bin/sh
+# managed-by: reactor-ts
+set -eu
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+if command -v reactor >/dev/null 2>&1; then
+  exec reactor check --staged --root "$REPO_ROOT"
+fi
+exec bun "$REPO_ROOT/packages/cli/src/index.ts" check --staged --root "$REPO_ROOT"
