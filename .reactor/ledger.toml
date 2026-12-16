@@ -1,6 +1,6 @@
-base_code_tree = "731ee09d6630fd8d"
-base_doc_tree = "e1d17fac9220cd2e"
-parent_git_rev = "ae76facbe03bfb886b7f7f81ab1cf82e0180b360"
+base_code_tree = "f8780055291e0282"
+base_doc_tree = "ed4787a8e6db3bb8"
+parent_git_rev = "419b4d2f300bf319c5b18fc05204d2b089de5dbe"
 version = 1
 
 [blocks]
@@ -23,9 +23,9 @@ version = 1
 "docs/specs/S-01-reactor-core-microkernel.md#^s01a04" = "d73c7acb0c8ba0b9"
 "docs/specs/S-01-reactor-core-microkernel.md#^s01a05" = "c38aaabe3388b8ac"
 "docs/specs/S-01-reactor-core-microkernel.md#^s01f10" = "463611c5dfcfc682"
-"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a01" = "bf546d70e6093856"
-"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a02" = "3c62290f68285d99"
-"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a03" = "e65ccbb5a6bd776b"
+"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a01" = "991fb15ca7cd444e"
+"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a02" = "df90e0f5ddbf53b7"
+"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a03" = "184669a612bb745e"
 "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a04" = "522b5b4aaeb002bc"
 "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02f10" = "e6c4a079b1a09dad"
 
@@ -318,23 +318,23 @@ to_digest = "463611c5dfcfc682"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a01"
-from_digest = "bf546d70e6093856"
+from_digest = "991fb15ca7cd444e"
 rel = "anchors"
-to = "packages/builtins/src/service-doc.ts#L87-L123"
-to_digest = "212ade17c1968ed3"
+to = "packages/builtins/src/service-doc.ts#L87-L130"
+to_digest = "40f9ba9c4f4d8bc9"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a02"
-from_digest = "3c62290f68285d99"
+from_digest = "df90e0f5ddbf53b7"
 rel = "anchors"
-to = "packages/builtins/src/service-ledger.ts#L96-L108"
+to = "packages/builtins/src/service-ledger.ts#L98-L110"
 to_digest = "273168dec7eb65ba"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a03"
-from_digest = "e65ccbb5a6bd776b"
+from_digest = "184669a612bb745e"
 rel = "anchors"
-to = "packages/cli/src/index.ts#L214-L233"
+to = "packages/cli/src/index.ts#L215-L234"
 to_digest = "3dd7b3ce4694facb"
 
 [[edges]]

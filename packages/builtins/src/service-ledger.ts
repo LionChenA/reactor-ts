@@ -13,6 +13,7 @@ export interface ParsedLedger {
 export interface EvaluatedAnchorEdge {
   readonly edge: Edge; readonly fromKey: string; readonly toKey: string; readonly state: AnchorQuadrant;
   readonly curFromDigest: string; readonly curToDigest: string; readonly recFromDigest?: string; readonly recToDigest?: string;
+  readonly toLineStart?: number; readonly toLineEnd?: number;
 }
 export interface EvaluatedBasisEdge {
   readonly edge: Edge; readonly fromKey: string; readonly toKey: string; readonly state: BasisSyncState;
@@ -21,6 +22,7 @@ export interface EvaluatedBasisEdge {
 export interface WorkspaceLedgerEval {
   readonly ledger: ParsedLedger; readonly curDocTree: string; readonly curCodeTree: string;
   readonly docUris: readonly string[]; readonly stateUris: readonly string[]; readonly blocks: ReadonlyMap<string, string>;
+  readonly docAliases?: ReadonlyMap<string, readonly string[]>;
   readonly anchorEdges: readonly EvaluatedAnchorEdge[]; readonly basisEdges: readonly EvaluatedBasisEdge[]; readonly diagnostics: readonly Diagnostic[];
 }
 export interface AdvanceLedgerRequest { readonly targets?: readonly string[]; readonly reviewedAll?: boolean; readonly headRev?: string; }
@@ -110,11 +112,13 @@ function isBlockingBasis(state: BasisSyncState): boolean {
 const toRecord = (e: EvaluatedAnchorEdge | EvaluatedBasisEdge, rel: "anchors" | "basis"): LedgerEdgeRecord =>
   ({ from: e.fromKey, to: e.toKey, rel, from_digest: e.curFromDigest, to_digest: e.curToDigest });
 
-function resolveDocUri(rawPath: string, docUris: readonly string[]): string | undefined {
+function resolveDocUri(rawPath: string, docUris: readonly string[], docAliases?: ReadonlyMap<string, readonly string[]>): string | undefined {
   const norm = normalize(rawPath);
   if (docUris.includes(norm)) return norm;
   if (!norm.includes("/")) {
-    const matches = docUris.filter((u) => { const b = u.split("/").at(-1) ?? ""; return b === norm || b.replace(/\.[^.]+$/, "") === norm; });
+    const seen = new Set(docUris.filter((u) => { const b = u.split("/").at(-1) ?? ""; return b === norm || b.replace(/\.[^.]+$/, "") === norm; }));
+    if (docAliases !== undefined) for (const [u, aliases] of docAliases) if (docUris.includes(u) && aliases.includes(rawPath)) seen.add(u);
+    const matches = [...seen];
     if (matches.length === 1) return matches[0];
     if (matches.length > 1) throw new ReactorConfigError(`ambiguous target "${rawPath}"`);
   }
@@ -140,12 +144,12 @@ export function advanceLedger(prevLedger: ParsedLedger, evalState: WorkspaceLedg
     for (const raw of targets) {
       const hash = raw.indexOf("#"), pathPart = normalize(hash < 0 ? raw : raw.slice(0, hash)), rawAnchor = hash < 0 ? undefined : raw.slice(hash + 1), anchorPart = rawAnchor === "" ? undefined : rawAnchor;
       if (anchorPart !== undefined && anchorPart.startsWith("^")) {
-        const docUri = resolveDocUri(pathPart, evalState.docUris), blockKey = docUri === undefined ? "" : `${docUri}#${anchorPart}`, digest = evalState.blocks.get(blockKey);
+        const docUri = resolveDocUri(pathPart, evalState.docUris, evalState.docAliases), blockKey = docUri === undefined ? "" : `${docUri}#${anchorPart}`, digest = evalState.blocks.get(blockKey);
         if (docUri === undefined || digest === undefined) throw new ReactorConfigError(`unknown block target "${raw}"`);
         nextBlocks.set(blockKey, digest);
         syncFrom((fk) => fk === blockKey);
       } else {
-        const docUri = anchorPart === undefined ? resolveDocUri(raw, evalState.docUris) : undefined;
+        const docUri = anchorPart === undefined ? resolveDocUri(pathPart, evalState.docUris, evalState.docAliases) : undefined;
         if (docUri !== undefined) {
           const prefix = `${docUri}#^`;
           for (const k of [...nextBlocks.keys()]) if (k.startsWith(prefix) && !evalState.blocks.has(k)) nextBlocks.delete(k);
@@ -187,9 +191,9 @@ export const ledgerServicePlugin = definePlugin<LedgerServiceConfig | undefined>
         if (hit !== undefined && hit.nodes === nodes && hit.edges === edges) return hit.promise;
         const promise = (async (): Promise<WorkspaceLedgerEval> => {
           const [ledger, parsedDocs] = await Promise.all([service.loadLedger(input.snapshot), ctx.doc.parseDocs(input.snapshot, nodes)]);
-          const docUris: string[] = [], docEntries: [string, string][] = [], blocks = new Map<string, string>(), docNodes = new Map<string, Node>(), stateNodes = new Map<string, Node>(), codeEntries = new Map<string, string>();
+          const docUris: string[] = [], docEntries: [string, string][] = [], blocks = new Map<string, string>(), docAliases = new Map<string, readonly string[]>(), docNodes = new Map<string, Node>(), stateNodes = new Map<string, Node>(), codeEntries = new Map<string, string>();
           for (const n of nodes) {
-            if (n.kind === "doc") { docNodes.set(n.uri, n); const pd = parsedDocs.get(n.uri); if (pd?.governed === true) { docUris.push(n.uri); docEntries.push([n.uri, n.digest]); for (const [slug, blk] of pd.blocks) blocks.set(`${n.uri}#^${slug}`, blk.digest); } }
+            if (n.kind === "doc") { docNodes.set(n.uri, n); const pd = parsedDocs.get(n.uri); if (pd?.governed === true) { docUris.push(n.uri); docEntries.push([n.uri, n.digest]); if (pd.aliases.length > 0) docAliases.set(n.uri, pd.aliases); for (const [slug, blk] of pd.blocks) blocks.set(`${n.uri}#^${slug}`, blk.digest); } }
             else if (!isControlUri(n.uri)) stateNodes.set(n.uri, n);
           }
           for (const e of edges) if (e.rel === "anchors") {
@@ -208,7 +212,13 @@ export const ledgerServicePlugin = definePlugin<LedgerServiceConfig | undefined>
               const fromKey = `${edge.from.uri}#^${fromBlock.id}`, toKey = formatStateKey(edge.to), k = ledgerEdgeKey(fromKey, toKey, "anchors");
               if (seenA.has(k)) continue; seenA.add(k);
               const rec = ledger.edges.get(k);
-              anchorEdges.push({ edge, fromKey, toKey, state: classifyAnchor(fromBlock.digest, sr.digest, rec), curFromDigest: fromBlock.digest, curToDigest: sr.digest, ...(rec !== undefined ? { recFromDigest: rec.from_digest, recToDigest: rec.to_digest } : {}) });
+              anchorEdges.push({
+                edge, fromKey, toKey, state: classifyAnchor(fromBlock.digest, sr.digest, rec),
+                curFromDigest: fromBlock.digest, curToDigest: sr.digest,
+                ...(rec !== undefined ? { recFromDigest: rec.from_digest, recToDigest: rec.to_digest } : {}),
+                ...(sr.lineStart !== undefined ? { toLineStart: sr.lineStart } : {}),
+                ...(sr.lineEnd !== undefined ? { toLineEnd: sr.lineEnd } : {}),
+              });
             } else if (edge.rel === "basis") {
               const targetNode = docNodes.get(edge.to.uri); if (targetNode === undefined) continue;
               const rawLine = edge.from.lineStart !== undefined ? (fromDoc.lines.find((l) => l.line === edge.from.lineStart)?.raw ?? "") : "";
@@ -223,7 +233,7 @@ export const ledgerServicePlugin = definePlugin<LedgerServiceConfig | undefined>
               basisEdges.push({ edge, fromKey, toKey, state, curFromDigest, curToDigest, ...(rec !== undefined ? { recFromDigest: rec.from_digest, recToDigest: rec.to_digest } : {}) });
             }
           }
-          return (lastEval = { ledger, curDocTree: treeDigest16(docEntries), curCodeTree: treeDigest16(codeEntries), docUris: docUris.sort(cmp), stateUris: [...stateNodes.keys()].sort(cmp), blocks, anchorEdges, basisEdges, diagnostics });
+          return (lastEval = { ledger, curDocTree: treeDigest16(docEntries), curCodeTree: treeDigest16(codeEntries), docUris: docUris.sort(cmp), stateUris: [...stateNodes.keys()].sort(cmp), blocks, docAliases, anchorEdges, basisEdges, diagnostics });
         })();
         evalCache.set(input.snapshot, { nodes, edges, promise });
         return promise;

@@ -201,4 +201,63 @@ describe("useM1Preset", () => {
     expect(stateCheckedRun.nodes.map((n) => n.uri)).toEqual(["docs/plain.md", "src/present.ts"]);
     expect(stateCheckedRun.diagnostics.some((d) => d.code === "graph/broken-link" && d.level === "error")).toBe(true);
   });
+
+  test("allows mentions to non-governed markdown files while flagging basis to non-governed markdown as broken", async () => {
+    const host = useM1Preset(trackHost(createReactor()), { closureMode: "in-flight" });
+    await host.boot();
+    const snapshot = createMemorySnapshot([
+      memDoc("docs/a.md", "---\nreactor: true\n---\nSee [glossary](GLOSSARY.md) and [[GLOSSARY]].\n"),
+      memDoc("docs/b.md", "---\nreactor: true\n---\nNeeds [basis:: [glossary](GLOSSARY.md)].\n"),
+      memDoc("docs/GLOSSARY.md", "# Glossary\n"),
+    ]);
+    const res = await host.run({ snapshot });
+    const broken = res.diagnostics.filter((d) => d.code === "graph/broken-link");
+    expect(broken).toHaveLength(1);
+    expect(broken[0]?.at.uri).toBe("docs/b.md");
+  });
+
+  test("ignores target/dist by default and honors custom reactor.toml doc_extensions and ignore_dirs across fs and git", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "reactor-ws-cfg-"));
+    tempDirs.push(rootDir);
+    const files = {
+      "docs/guide.rst": "---\nreactor: true\n---\nRST spec [anchors:: [app](src/app.ts#L1)] ^r1\n",
+      "docs/main.md": "---\nreactor: true\n---\nMain.\n",
+      "target/gen.md": "---\nreactor: true\n---\nTarget.\n",
+      "dist/bundle.md": "---\nreactor: true\n---\nDist.\n",
+      "skipme/ignored.md": "---\nreactor: true\n---\nIgnored.\n",
+      "src/app.ts": "export const app = 1;\n",
+    };
+    await writeRepoFiles(rootDir, files);
+    const runGitCmd = async (args: string[]) => {
+      const p = Bun.spawn(["git", ...args], { cwd: rootDir, stdout: "pipe", stderr: "pipe" });
+      if ((await p.exited) !== 0) throw new Error(await new Response(p.stderr).text());
+    };
+    await runGitCmd(["init"]);
+    await runGitCmd(["config", "user.email", "t@example.com"]);
+    await runGitCmd(["config", "user.name", "T"]);
+    await runGitCmd(["add", "."]);
+    await runGitCmd(["commit", "-m", "init"]);
+
+    const loadBoth = async () => {
+      const fsH = useM1Preset(trackHost(createReactor()), { rootDir, source: "fs" });
+      const gitH = useM1Preset(trackHost(createReactor()), { rootDir, source: "git" });
+      await Promise.all([fsH.boot(), gitH.boot()]);
+      const [fsR, gitR] = await Promise.all([fsH.run(await fsH.load("fs")), gitH.run(await gitH.load("git"))]);
+      return [
+        fsR.nodes.map((n) => `${n.kind}:${n.uri}`).sort(),
+        gitR.nodes.map((n) => `${n.kind}:${n.uri}`).sort(),
+      ] as const;
+    };
+    const [defFs, defGit] = await loadBoth();
+    expect(defFs).toEqual(["doc:docs/main.md", "doc:skipme/ignored.md", "state:docs/guide.rst", "state:src/app.ts"]);
+    expect(defGit).toEqual(defFs);
+
+    await writeRepoFiles(rootDir, {
+      ...files,
+      "reactor.toml": 'version = 1\n\n[workspace]\ndoc_extensions = [".md", ".rst"]\nignore_dirs = ["target", "dist", "skipme"]\n',
+    });
+    const [cfgFs, cfgGit] = await loadBoth();
+    expect(cfgFs).toEqual(["doc:docs/guide.rst", "doc:docs/main.md", "state:src/app.ts"]);
+    expect(cfgGit).toEqual(cfgFs);
+  });
 });

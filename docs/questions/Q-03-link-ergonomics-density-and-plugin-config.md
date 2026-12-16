@@ -60,4 +60,4 @@ phase: exploring
 - [?Q03-SYNTACTIC-AND-TOKEN-OVERHEAD: 对比行内属性双链、基于目标类型的关系推断与 CommonMark 引用式链接，不同表示法在保持可读性的同时对上下文 Token 开销与模型理解准确率的影响如何？]
 - [?Q03-GRAPH-SPARSITY-AND-LINK-LIFECYCLE: 基于图主干提取、小世界可导航性与软件可追溯性实证研究，哪些确定性图拓扑指标与共变演化指标能够可靠界定链接的创建下界、稀疏化上界与剪枝条件？]
 - [?Q03-DECENTRALIZED-PLUGIN-CONFIG: 在排除运行时动态加载器的 Bun 单二进制编译约束下，如何设计符合开闭原则的按插件命名空间隔离配置模式与插件启停契约？]
-- [?Q03-M1-REVIEW-DEFECTS: §1.4 记录的四项 M1 代码审查实现缺陷按何种优先级与最小改动边界分批修复？]
+- [?Q03-M1-REVIEW-DEFECTS: §1.4 记录的 M1 代码审查实现缺陷（符号区间、aliases 接入、非受控链接与空属性诊断）按何种优先级与最小改动边界分批修复？]

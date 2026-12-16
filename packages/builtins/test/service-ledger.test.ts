@@ -177,6 +177,13 @@ describe("advanceLedger partial sync, pruning, E2E-5 1-hop chain, and WeakMap ca
       expect(stateWide.prunedEdges).toBe(1);
       expect(stateWide.watermarkAdvanced).toBe(true);
     });
+    const aliased = doc("docs/a.md", "---\nreactor: true\naliases: [core-spec]\n---\nR1 v2 ^r1\n");
+    await withLedger([aliased, s], async (svc, nodes, snap) => {
+      const ev = await svc.evaluateWorkspace({ snapshot: snap }, nodes, active);
+      const resAlias = advanceLedger(stale, ev, { targets: ["core-spec#"], headRev: "rev-alias" });
+      expect(resAlias.watermarkAdvanced).toBe(true);
+      expect(resAlias.ledger.parentGitRev).toBe("rev-alias");
+    });
   });
 
   test("partial sync on A in A#^a1 <- B#^b1 <- C keeps B STALE, C ALIGNED, and holds watermark", async () => {

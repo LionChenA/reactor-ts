@@ -3,13 +3,14 @@ import { join } from "node:path";
 import { definePlugin } from "@reactor/core";
 import type { Node, RunInput, Snapshot } from "@reactor/core";
 import { decodeUtf8OrBinary, normLf, sha256_16 } from "./digest";
-import { isDocUri } from "./doc-extensions";
+import { isDocUri, parseWorkspaceInputToml } from "./doc-extensions";
 
 export interface FsInputConfig {
   readonly rootDir: string;
   readonly includeState?: boolean;
   readonly ignoreDirs?: readonly string[];
   readonly docExtensions?: readonly string[];
+  readonly configUri?: string;
 }
 
 const ALWAYS_IGNORE_DIRS: readonly string[] = [".git", ".omo", "node_modules"];
@@ -39,17 +40,31 @@ async function walkFiles(rootDir: string, ignore: ReadonlySet<string>): Promise<
   return files.sort();
 }
 
+async function readOptionalText(rootDir: string, uri: string): Promise<string | undefined> {
+  try {
+    return await Bun.file(join(rootDir, uri)).text();
+  } catch (error: unknown) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
 // ponytail: reads every kept file at load time to compute digests, so readContent never touches disk.
 export async function loadFsRunInput(config: FsInputConfig): Promise<RunInput> {
-  const ignore = new Set([...ALWAYS_IGNORE_DIRS, ...(config.ignoreDirs ?? DEFAULT_IGNORE_DIRS)]);
+  const configUri = config.configUri ?? "reactor.toml";
+  const ws = config.docExtensions === undefined || config.ignoreDirs === undefined
+    ? parseWorkspaceInputToml(await readOptionalText(config.rootDir, configUri))
+    : {};
+  const docExtensions = config.docExtensions ?? ws.docExtensions;
+  const ignore = new Set([...ALWAYS_IGNORE_DIRS, ...(config.ignoreDirs ?? ws.ignoreDirs ?? DEFAULT_IGNORE_DIRS)]);
   const includeState = config.includeState === true;
   const paths = await walkFiles(config.rootDir, ignore);
   const contentByUri = new Map<string, string>();
   const nodes: Node[] = [];
   for (const uri of paths) {
-    const isDoc = isDocUri(uri, config.docExtensions);
+    const isDoc = isDocUri(uri, docExtensions);
     const keepNode = isDoc || includeState;
-    if (!keepNode && !SPECIAL_STATE_URIS.has(uri)) continue;
+    if (!keepNode && !SPECIAL_STATE_URIS.has(uri) && uri !== configUri) continue;
     const bytes = await Bun.file(join(config.rootDir, uri)).bytes();
     const decoded = decodeUtf8OrBinary(bytes);
     if (!decoded.isBinary && decoded.text !== undefined) {

@@ -1,3 +1,4 @@
+#!/usr/bin/env bun
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { normalize } from "node:path/posix";
@@ -133,12 +134,12 @@ async function runInspect(args: CliArgs): Promise<void> {
   const rawTarget = args.targets[0] ?? "";
   await runWithM1(args, { closureMode: "in-flight" }, async ({ svcs, input, result }) => {
     svcs.graph.ensureIndexed(result.nodes, result.edges);
-    const cfg = await svcs.doc.loadConfig(input.snapshot);
+    const [cfg, parsedDocs] = await Promise.all([svcs.doc.loadConfig(input.snapshot), svcs.doc.parseDocs(input.snapshot, result.nodes)]);
     const states = edgeStateMap(svcs.ledger.lastEvaluation() ?? (await svcs.ledger.evaluateWorkspace(input, result.nodes, result.edges)));
     const hash = rawTarget.indexOf("#"), rawPath = hash < 0 ? rawTarget : rawTarget.slice(0, hash);
     const rawAnchor = hash < 0 ? undefined : rawTarget.slice(hash + 1) || undefined, normPath = normalize(rawPath);
     const stateNode = result.nodes.find((n) => n.kind === "state" && n.uri === normPath);
-    const docRes = stateNode === undefined ? svcs.doc.resolveDocTarget("", rawPath, result.nodes, cfg) : undefined;
+    const docRes = stateNode === undefined ? svcs.doc.resolveDocTarget("", rawPath, result.nodes, cfg, parsedDocs) : undefined;
     const docNode = docRes !== undefined && docRes.diagnostic === undefined ? result.nodes.find((n) => n.kind === "doc" && n.uri === docRes.location.uri) : undefined;
     const mapEdges = (edges: readonly Edge[]): M1InspectEdge[] => edges.map((e) => ({ from: fmtLoc(e.from), rel: e.rel, to: fmtLoc(e.to), state: states.get(e) ?? "-" }));
     const send = (ok: boolean, target: string, kind: string, phase: string, blocks: M1InspectBlock[], outE: readonly Edge[], inE: readonly Edge[]) => {
