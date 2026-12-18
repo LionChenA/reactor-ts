@@ -1,17 +1,17 @@
 base_code_tree = "3160bca837f6bae1"
-base_doc_tree = "58c6e2d698ebf623"
-parent_git_rev = "47b8dc2aea7c627960947198cb54cb016ee3cbcf"
+base_doc_tree = "6f18dd97f66a997f"
+parent_git_rev = "fd796db50a6bc5cc2f88ca21cac2d0273dcfe52d"
 version = 1
 
 [blocks]
 "docs/issues/I-01-demo-mvp-and-evolution-roadmap.md#^7e4a90" = "28698fc11d56c5b4"
 "docs/issues/I-02-git-reactor-ontology-limits.md#^e204b7" = "610a8a1718aae026"
 "docs/premises/P-03-rq.md#^a3f109" = "d32dd22265efeab3"
-"docs/premises/P-04-philosophy.md#^b4e201" = "881f383afea1f8a5"
+"docs/premises/P-04-philosophy.md#^b4e201" = "5dc92273607c891f"
 "docs/premises/P-06-constraint.md#^c6d318" = "f661145e9913a082"
 "docs/premises/P-07-state-index-model.md#^4c19a0" = "839727ec88c0d1ea"
 "docs/premises/P-08-index-spectrum-block-and-evolution.md#^8e5b24" = "2fc6ba83da328884"
-"docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md#^5a1d70" = "1f80b50077954cc1"
+"docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md#^5a1d70" = "823d026a8f3dd4e1"
 "docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md#^6c8f13" = "f1b199df3a718f04"
 "docs/questions/Q-03-link-ergonomics-density-and-plugin-config.md#^9e2b41" = "51c00be1e6ad961f"
 "docs/research/R-01-cordis-v4-bun-compatibility.md#^1f7c32" = "129d3778f55f445f"
@@ -62,7 +62,7 @@ from = "docs/issues/I-01-demo-mvp-and-evolution-roadmap.md"
 from_digest = "08032dac0c16d45b"
 rel = "basis"
 to = "docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md#^5a1d70"
-to_digest = "1f80b50077954cc1"
+to_digest = "823d026a8f3dd4e1"
 
 [[edges]]
 from = "docs/issues/I-01-demo-mvp-and-evolution-roadmap.md"
@@ -153,7 +153,7 @@ from = "docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md"
 from_digest = "1f8f3c87e4ade387"
 rel = "basis"
 to = "docs/premises/P-04-philosophy.md#^b4e201"
-to_digest = "881f383afea1f8a5"
+to_digest = "5dc92273607c891f"
 
 [[edges]]
 from = "docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md"
@@ -167,7 +167,7 @@ from = "docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md"
 from_digest = "46940d41796f74ec"
 rel = "basis"
 to = "docs/premises/P-04-philosophy.md#^b4e201"
-to_digest = "881f383afea1f8a5"
+to_digest = "5dc92273607c891f"
 
 [[edges]]
 from = "docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md"
@@ -195,7 +195,7 @@ from = "docs/questions/Q-03-link-ergonomics-density-and-plugin-config.md"
 from_digest = "29983f2ed5d2a9e1"
 rel = "basis"
 to = "docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md#^5a1d70"
-to_digest = "1f80b50077954cc1"
+to_digest = "823d026a8f3dd4e1"
 
 [[edges]]
 from = "docs/questions/Q-03-link-ergonomics-density-and-plugin-config.md"
@@ -216,7 +216,7 @@ from = "docs/specs/S-01-reactor-core-microkernel.md"
 from_digest = "6212e3589b3e70ce"
 rel = "basis"
 to = "docs/premises/P-04-philosophy.md#^b4e201"
-to_digest = "881f383afea1f8a5"
+to_digest = "5dc92273607c891f"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md"
