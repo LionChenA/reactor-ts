@@ -1,6 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
 import {
   cleanupTempDirs,
   makeFixture,
@@ -8,43 +7,13 @@ import {
   objArray,
   parseJsonObj,
   runCli,
-  writeExecutable,
 } from "./e2e-helpers";
 
-const CORPUS_ROOT = process.env["AGENT_REACTOR_ROOT"] ?? "/Users/lion/agent-reactor";
-const BENCH_PYTHON = process.env["REACTOR_PYTHON"] ?? "/Users/lion/isa407-nlp/.venv/bin/python";
-const BENCH_MODEL = process.env["REACTOR_MODEL"] ?? "jinaai/jina-embeddings-v3";
-const INTERNAL_ID_PATTERN = /\b[DRQPSIC]-[0-9]{2}\b|CASE-01|v1\.2-demo-freeze/;
+const CORPUS_ROOT = process.env["AGENT_REACTOR_ROOT"] ?? "";
+const HAS_CORPUS = CORPUS_ROOT !== "" && existsSync(CORPUS_ROOT);
 
 const GOVERNED = "---\nreactor: true\nphase: exploring\n---\n\n# A\n";
 const GOVERNED_BROKEN = "---\nreactor: true\nphase: exploring\n---\n\n# B\n\nNeeds [basis:: [[missing]]]. ^b1\n";
-const PROBE_DOC_A = "---\nreactor: true\nphase: exploring\n---\n\n# A\n\nBased on [basis:: [[c.md]]]. ^a1\nshared prose for embeddings\n";
-const PROBE_DOC_B = "---\nreactor: true\nphase: exploring\n---\n\n# B\n\nBased on [basis:: [[c.md]]]. ^b1\nshared prose for embeddings\n";
-const PROBE_DOC_C = "---\nreactor: true\nphase: exploring\n---\n\n# C\n\nbasis document\n";
-
-const FAKE_PYTHON = [
-  "#!/usr/bin/env python3",
-  "import json, os, sys",
-  "def respond(req):",
-  "    rid, method, params = req.get('id'), req.get('method'), req.get('params', {}) or {}",
-  "    if method in ('init', 'initialize'):",
-  "        log = os.environ.get('FAKE_INIT_LOG')",
-  "        if log:",
-  "            with open(log, 'a') as h:",
-  "                h.write(json.dumps({'model': params.get('model')}) + '\\n')",
-  "        return {'jsonrpc': '2.0', 'id': rid, 'result': {'protocol': 1, 'model': params.get('model'), 'resolved_device': 'cpu', 'dims': 4, 'max_position_embeddings': 8192, 'effective_window': 2048}}",
-  "    if method == 'probe.lateChunk':",
-  "        spans = [{'span_id': s.get('span_id'), 'window': 0, 'token_range': [0, 1], 'token_count': 1, 'embedding': [0.5, 0.5, 0.5, 0.5]} for s in params.get('spans', [])]",
-  "        return {'jsonrpc': '2.0', 'id': rid, 'result': {'uri': params.get('uri'), 'dims': 4, 'windows': 1, 'total_tokens': len(spans), 'spans': spans}}",
-  "    if method == 'shutdown':",
-  "        return {'jsonrpc': '2.0', 'id': rid, 'result': {'ok': True}}",
-  "    return {'jsonrpc': '2.0', 'id': rid, 'error': {'code': -32601, 'message': 'unknown method'}}",
-  "for line in sys.stdin:",
-  "    line = line.strip()",
-  "    if line:",
-  "        sys.stdout.write(json.dumps(respond(json.loads(line))) + '\\n')",
-  "        sys.stdout.flush()",
-].join("\n") + "\n";
 
 afterEach(cleanupTempDirs);
 
@@ -153,73 +122,7 @@ test("--no-whitelist and --mode glob keep unmarked markdown nodes", async () => 
   expect(objArray(parseJsonObj(globbed.stdout)["nodes"]).map((n) => n["uri"])).toEqual(["notes/x.md"]);
 });
 
-test("--probe late-chunking runs lazy-imported plugin via fake worker and disposes cleanly", async () => {
-  const root = makeFixture({ "a.md": PROBE_DOC_A, "b.md": PROBE_DOC_B, "c.md": PROBE_DOC_C });
-  const fakePython = join(root, "fake-python");
-  writeExecutable(fakePython, FAKE_PYTHON);
-  const initLog = join(root, "init-log.jsonl");
-  const run = await runCli(
-    ["check", "--root", root, "--probe", "late-chunking", "--python", fakePython, "--model", "fake/tiny-model", "--format", "json"],
-    { FAKE_INIT_LOG: initLog },
-  );
-  expect(run.stderr).toBe("");
-  expect(run.exitCode).toBe(0);
-  const diags = objArray(parseJsonObj(run.stdout)["diagnostics"]);
-  expect(diags.some((d) => d["code"] === "late-chunking/unlinked-coupling")).toBe(true);
-  expect(diags.every((d) => d["level"] !== "error")).toBe(true);
-  const initLines = readFileSync(initLog, "utf8").trim().split("\n");
-  expect(initLines).toHaveLength(1);
-  expect(parseJsonObj(initLines[0] ?? "{}")["model"]).toBe("fake/tiny-model");
-  const zombie = Bun.spawn(["pgrep", "-f", "fake-python"], { stdout: "pipe", stderr: "pipe" });
-  const [zombieOut] = await Promise.all([new Response(zombie.stdout).text(), zombie.exited]);
-  expect(zombieOut.trim()).toBe("");
-});
-
-test("--probe late-chunking with missing python degrades to info diagnostic and exit 0 under --strict", async () => {
-  const root = makeFixture({ "a.md": PROBE_DOC_A, "b.md": PROBE_DOC_B, "c.md": PROBE_DOC_C });
-  const run = await runCli([
-    "check", "--root", root, "--probe", "late-chunking", "--python", "/nonexistent/python", "--strict", "--format", "json",
-  ]);
-  expect(run.exitCode).toBe(0);
-  const unavailable = objArray(parseJsonObj(run.stdout)["diagnostics"]).find((d) => d["code"] === "late-chunking/unavailable");
-  expect(unavailable?.["level"]).toBe("info");
-});
-
-test("--probe with an unknown probe name fails with exit 2 and no internal ids", async () => {
-  const root = makeFixture({ "docs/a.md": GOVERNED });
-  const { exitCode, stderr } = await runCli(["check", "--root", root, "--probe", "unknown-probe"]);
-  expect(exitCode).toBe(2);
-  expect(stderr).toContain("unknown probe");
-  expect(stderr).not.toMatch(INTERNAL_ID_PATTERN);
-});
-
-test.each([
-  { flag: "--python", value: "/tmp/fake-python" },
-  { flag: "--model", value: "foo/bar" },
-  { flag: "--orphan-boost", value: "1.0" },
-  { flag: "--ancestor-penalty", value: "0.35" },
-])("$flag without --probe late-chunking exits 2", async ({ flag, value }) => {
-  const root = makeFixture({ "docs/a.md": GOVERNED });
-  const { exitCode, stderr } = await runCli(["check", "--root", root, flag, value]);
-  expect(exitCode).toBe(2);
-  expect(stderr).toContain("requires --probe late-chunking");
-});
-
-test.each([
-  { flag: "--orphan-boost", value: "0" },
-  { flag: "--orphan-boost", value: "-1" },
-  { flag: "--orphan-boost", value: "abc" },
-  { flag: "--ancestor-penalty", value: "-0.1" },
-  { flag: "--ancestor-penalty", value: "1.5" },
-])("invalid $flag $value exits 2", async ({ flag, value }) => {
-  const root = makeFixture({ "docs/a.md": GOVERNED });
-  const { exitCode, stderr } = await runCli(["check", "--root", root, "--probe", "late-chunking", flag, value]);
-  expect(exitCode).toBe(2);
-  expect(stderr).toContain(flag);
-  expect(stderr).not.toMatch(INTERNAL_ID_PATTERN);
-});
-
-test.skipIf(!existsSync(CORPUS_ROOT))(
+test.skipIf(!HAS_CORPUS)(
   "default fast-track check on the governed repo stays zero-ML with zero errors",
   async () => {
     const run = await runCli(["check", "--root", CORPUS_ROOT, "--source", "git", "--no-state", "--format", "json"]);
@@ -230,21 +133,4 @@ test.skipIf(!existsSync(CORPUS_ROOT))(
     expect(res["nodes"]).toBe(47);
     expect(res["errors"]).toBe(0);
   },
-);
-
-test.skipIf(process.env["REACTOR_RUN_MODEL_BENCH"] !== "1" || !existsSync(CORPUS_ROOT) || !existsSync(BENCH_PYTHON))(
-  "gated model-bench smoke: probe late-chunking with real worker on governed repo",
-  async () => {
-    const run = await runCli([
-      "check", "--root", CORPUS_ROOT, "--source", "git", "--no-state", "--probe", "late-chunking",
-      "--python", BENCH_PYTHON, "--model", BENCH_MODEL, "--format", "json",
-    ]);
-    expect(run.exitCode).toBe(0);
-    const res = parseJsonObj(run.stdout);
-    expect(res["errors"]).toBe(0);
-    const zombie = Bun.spawn(["pgrep", "-f", "late_chunking"], { stdout: "pipe", stderr: "pipe" });
-    const [zombieOut] = await Promise.all([new Response(zombie.stdout).text(), zombie.exited]);
-    expect(zombieOut.trim()).toBe("");
-  },
-  120_000,
 );

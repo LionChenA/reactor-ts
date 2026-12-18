@@ -1,6 +1,6 @@
-base_code_tree = "f8780055291e0282"
-base_doc_tree = "2b259fc0aa6ad148"
-parent_git_rev = "d367bf08c56b25073d71d11ddf8853a73d45fc6e"
+base_code_tree = "3160bca837f6bae1"
+base_doc_tree = "58c6e2d698ebf623"
+parent_git_rev = "47b8dc2aea7c627960947198cb54cb016ee3cbcf"
 version = 1
 
 [blocks]
@@ -25,7 +25,7 @@ version = 1
 "docs/specs/S-01-reactor-core-microkernel.md#^s01f10" = "463611c5dfcfc682"
 "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a01" = "991fb15ca7cd444e"
 "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a02" = "df90e0f5ddbf53b7"
-"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a03" = "184669a612bb745e"
+"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a03" = "bd8d36e1c6f066b0"
 "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a04" = "522b5b4aaeb002bc"
 "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02f10" = "e6c4a079b1a09dad"
 
@@ -332,9 +332,9 @@ to_digest = "273168dec7eb65ba"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a03"
-from_digest = "184669a612bb745e"
+from_digest = "bd8d36e1c6f066b0"
 rel = "anchors"
-to = "packages/cli/src/index.ts#L215-L234"
+to = "packages/cli/src/index.ts#L195-L214"
 to_digest = "3dd7b3ce4694facb"
 
 [[edges]]

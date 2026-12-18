@@ -31,7 +31,7 @@ jobs:
       - name: Architecture boundary check
         run: |
           if grep -rnE "from ['\"]cordis['\"]|import ['\"]cordis['\"]" \
-              packages/builtins/src packages/cli/src packages/probe-late-chunking/src --include='*.ts'; then
+              packages/builtins/src packages/cli/src --include='*.ts'; then
             echo "::error::direct cordis import below the @reactor/core boundary"
             exit 1
           fi

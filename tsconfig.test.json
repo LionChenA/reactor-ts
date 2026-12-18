@@ -5,8 +5,7 @@
     "baseUrl": ".",
     "paths": {
       "@reactor/core": ["packages/core/src/index.ts"],
-      "@reactor/builtins": ["packages/builtins/src/index.ts"],
-      "@reactor/probe-late-chunking": ["packages/probe-late-chunking/src/index.ts"]
+      "@reactor/builtins": ["packages/builtins/src/index.ts"]
     }
   },
   "include": ["packages/*/test/**/*.ts"]

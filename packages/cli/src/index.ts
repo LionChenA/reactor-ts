@@ -18,11 +18,6 @@ interface M1Services {
   readonly ledger: Services["ledger"]; readonly closure: Services["closure"];
 }
 
-const PROBE_UNAVAILABLE: Diagnostic = {
-  code: "late-chunking/unavailable", level: "info", at: { uri: "cli" },
-  message: "probe late-chunking is unavailable: the optional @reactor/probe-late-chunking package failed to load",
-  hint: "Install the optional probe package or omit --probe; deterministic checks remain active.",
-};
 
 const hasConfigDiag = (diags: readonly Diagnostic[]): boolean => diags.some((d) => d.code.startsWith("config/"));
 const fmtLoc = (l: Location): string =>
@@ -51,8 +46,8 @@ function edgeStateMap(ev: WorkspaceLedgerEval): ReadonlyMap<Edge, string> {
 
 async function runWithM1(
   args: CliArgs,
-  opts: { readonly hasGitOpt?: boolean; readonly target?: GitTarget; readonly closureMode?: "close" | "auto" | "in-flight"; readonly probe?: boolean; readonly upTo?: CliArgs["upTo"] },
-  fn: (ctx: { readonly host: ReactorHost; readonly svcs: M1Services; readonly source: "git" | "fs"; readonly input: RunInput; readonly result: RunResult; readonly probeUnavailable: boolean }) => Promise<void>,
+  opts: { readonly hasGitOpt?: boolean; readonly target?: GitTarget; readonly closureMode?: "close" | "auto" | "in-flight"; readonly upTo?: CliArgs["upTo"] },
+  fn: (ctx: { readonly host: ReactorHost; readonly svcs: M1Services; readonly source: "git" | "fs"; readonly input: RunInput; readonly result: RunResult }) => Promise<void>,
 ): Promise<void> {
   const source = args.source ?? (opts.hasGitOpt === true || (await isGitRepo(args.root)) ? "git" : "fs");
   const host = createReactor();
@@ -71,27 +66,12 @@ async function runWithM1(
       name: "cli-inspector", inject: ["doc", "graph", "ledger", "closure"],
       apply(c) { svcs = { doc: c.doc, graph: c.graph, ledger: c.ledger, closure: c.closure }; },
     }), undefined);
-    let probeUnavailable = false;
-    if (opts.probe === true && args.probe === "late-chunking") {
-      try {
-        const { lateChunkingProbePlugin } = await import("@reactor/probe-late-chunking");
-        host.use(lateChunkingProbePlugin, {
-          ...(args.python === undefined ? {} : { pythonPath: args.python }), ...(args.model === undefined ? {} : { model: args.model }),
-          ...(args.orphanBoost === undefined ? {} : { orphanBoost: args.orphanBoost }),
-          ...(args.ancestorPenaltyWeight === undefined ? {} : { ancestorPenaltyWeight: args.ancestorPenaltyWeight }),
-        });
-      } catch {
-        // no-excuse-ok: catch — optional probe absence degrades to an info diagnostic.
-        probeUnavailable = true;
-      }
-    }
     await host.boot();
     if (svcs === undefined) throw new ReactorConfigError("M1 services failed to initialize");
     const input = await host.load(source);
-    let result: RunResult = opts.upTo === "snapshot" ? { nodes: input.snapshot.nodes, edges: [], diagnostics: [] } : await host.run(input, opts.upTo === undefined ? undefined : { upTo: opts.upTo });
-    if (probeUnavailable) result = { ...result, diagnostics: [...result.diagnostics, { ...PROBE_UNAVAILABLE }] };
+    const result: RunResult = opts.upTo === "snapshot" ? { nodes: input.snapshot.nodes, edges: [], diagnostics: [] } : await host.run(input, opts.upTo === undefined ? undefined : { upTo: opts.upTo });
     if (hasConfigDiag(result.diagnostics)) { console.log(host.render(result, args.format)); process.exitCode = 2; return; }
-    await fn({ host, svcs, source, input, result, probeUnavailable });
+    await fn({ host, svcs, source, input, result });
   } finally {
     await host.dispose();
   }
@@ -167,7 +147,7 @@ async function runCheck(args: CliArgs): Promise<void> {
   const hasGitOpt = args.staged || args.target !== undefined || args.rev !== undefined || args.base !== undefined || args.history !== undefined;
   const effectiveTarget: GitTarget | undefined = args.rev !== undefined ? { rev: args.rev } : args.staged ? "staged" : args.target;
   const closureMode = args.close ? "close" : "auto";
-  await runWithM1(args, { hasGitOpt, ...(effectiveTarget === undefined ? {} : { target: effectiveTarget }), closureMode, probe: true, upTo: args.upTo }, async ({ host, svcs, source, input, result }) => {
+  await runWithM1(args, { hasGitOpt, ...(effectiveTarget === undefined ? {} : { target: effectiveTarget }), closureMode, upTo: args.upTo }, async ({ host, svcs, source, input, result }) => {
     const res = svcs.closure.lastResolution() ?? { mode: args.close || args.staged ? "close" : "in-flight", trigger: "worktree" };
     if (args.upTo !== undefined && args.format === "json") {
       console.log(JSON.stringify(result, null, 2));

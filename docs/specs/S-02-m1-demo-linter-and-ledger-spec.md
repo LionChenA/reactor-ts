@@ -52,13 +52,17 @@ phase: exploring
 ## 4. 按闭环需求定制的极简 CLI 表面（五子命令）
 
 所有子命令支持人类可读默认视图与 `REACTOR_AGENT=1` / `--format toon|json` 紧凑机器视图。
-CLI 顶层入口经 `parseCliArgs` 解析参数后短路打印 `--help` 用法或分发 `init / status / inspect / check / sync` 五子命令，捕获异常时经 `unwrapError` 解包并映射 `process.exitCode` 为 `2`（`ReactorConfigError`）、`3`（`ReactorInputError`）或 `1` [anchors:: [cliEntry](cli/index.ts#L215-L234)] ^s02a03
+CLI 顶层入口经 `parseCliArgs` 解析参数后短路打印 `--help` 用法或分发 `init / status / inspect / check / sync` 五子命令，捕获异常时经 `unwrapError` 解包并映射 `process.exitCode` 为 `2`（`ReactorConfigError`）、`3`（`ReactorInputError`）或 `1` [anchors:: [cliEntry](cli/index.ts#L195-L214)] ^s02a03
 
 1. `reactor init`：初始化 `reactor.toml`、`.reactor/ledger.toml` 空水位线与 Agent `SKILL.md` 闭合审校协议（`exit 0`）。
+
 2. `reactor status`：总览双侧树哈希偏序、相态分布、未决待办、1-hop `stale` 与待审校 `(Δ,Δ)` 计数（恒 `exit 0`）。
+
 3. `reactor inspect <uri | uri#^slug-id>`：按图索骥双向反查目标的入出向 `basis`、`anchors`、`plans` 及当前同步态（命中目标 `exit 0`，目标缺失返回 `exit 1`）。
+
 4. `reactor check [--staged | --close]`：`resolveMode` 在显式 `close`、`git-staged` 快照、或对比 `base` 检出受控文档 `- [ ] → - [x]` 勾选跃迁（`auto:checkbox`）与 `state → done` 跃迁（`auto:issue-done`）时进入 `"close"` 闭合模式，否则保持 `"in-flight"`（`worktree` 途中免扰 `exit 0`）[anchors:: [resolveMode](builtins/analyze-closure.ts#L53-L74)] ^s02a04
    闭合模式下核验无环、断链、相态单调、完结待办转化及锚定四象限状态，遇未对齐/并发未审边自动附带输出 **成对差分对账卡（Paired Anchor Diff）** 并返回 `exit 1`（格式配置错误 `exit 2`）。
+
 5. `reactor sync <target... | --reviewed>`：将已完成核验（含通过独立 Subagent 成对审校）的目标新摘要写入 `.reactor/ledger.toml` 推进水位线。
 
 ## 5. 已审定收口记录（零开放空洞）
