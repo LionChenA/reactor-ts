@@ -1,6 +1,5 @@
 # GLOSSARY · `reactor-core` 核心领域模型与术语表
 
-> 产出于 Wayfinder 决策票 [核心领域模型与术语表](../.wayfinder/tickets/WF-03-core-domain-model-and-glossary.md)。
 > 本术语表仅定义极简微内核底板所需的共享词汇；规范契约见 [S-01 · `@reactor/core` 极简微内核架构规格](./specs/S-01-reactor-core-microkernel.md)，范式与兼容性长期调研见 [R-01](./research/R-01-cordis-v4-bun-compatibility.md) 与 [R-02](./research/R-02-plugin-driven-microkernel-paradigm.md)。
 
 ## 1. 架构分层与双图正交

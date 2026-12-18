@@ -24,7 +24,7 @@
         │      └─ GLOSSARY.md 核心术语表与上层状态机零膨胀映射（非受控速查表）
         │
         ├──► 【路线与执行工单 docs/issues/】
-        │      ├─ I-01 已拍板总路线图：M1 Demo 四步闭环与 M1–M4 分期演进计划
+        │      ├─ I-01 已拍板总路线图：M1 Demo 四步闭环、M1–M4 分期演进与 Core/内建/外置插件落位计划表
         │      ├─ I-02 旧版 git-reactor 硬编码本体限制记录及插件层消解归档（state: done）
         │      └─ I-03 M1 分波次开发、独立 Subagent 审校与 Wave 4 自举切换计划
         │
@@ -57,7 +57,7 @@
 - [`GLOSSARY.md`](./GLOSSARY.md)：微内核词汇表及 `P-01..P-08` 上层概念向四原语的映射速查（非受控辅助文档）。
 
 ### 2.3 路线与执行工单层（`docs/issues/`）
-- [`I-01-demo-mvp-and-evolution-roadmap.md`](./issues/I-01-demo-mvp-and-evolution-roadmap.md)：M1 Demo 四步闭环与 M1–M4 演进路线图。
+- [`I-01-demo-mvp-and-evolution-roadmap.md`](./issues/I-01-demo-mvp-and-evolution-roadmap.md)：M1 Demo 四步闭环、M1–M4 演进路线图与 Core/内建/外置插件构成落位表。
 - [`I-02-git-reactor-ontology-limits.md`](./issues/I-02-git-reactor-ontology-limits.md)：旧版 V1.2 硬编码 `subkind` 与前提无出边限制的消解记录（已闭合 `state: done`）。
 - [`I-03-m1-execution-and-cutover-plan.md`](./issues/I-03-m1-execution-and-cutover-plan.md)：M1 Wave 0–Wave 4 分波次开发、Subagent 审核门禁、6 场景 E2E 与本仓自举切换清单。
 
