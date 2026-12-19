@@ -5,23 +5,27 @@ subkind: todo
 state: done
 phase: exploring
 ---
-# I-02 · 旧版 `git-reactor` 硬编码本体对“模型类前提”与前提间依赖的限制及消解记录
+# I-02 · Legacy `git-reactor` Hardcoded Ontology Limits & Plugin-Layer Resolution Record
 
-> 上游基线：[basis:: [[P-08-index-spectrum-block-and-evolution#^8e5b24]]]
+> Language: **English** | [简体中文](../zh-CN/issues/I-02-git-reactor-ontology-limits.md)
 
-## 1. 现象记录（2026-12-13）
+> Upstream Basis: [basis:: [[P-08-index-spectrum-block-and-evolution#^8e5b24]]]
 
-过渡期使用全局 Rust 版 V1.2 `git-reactor` 校验新增前提 `P-07`、`P-08` 时，暴露出两项硬编码本体限制：
-1. `E_INVALID_SUBKIND`：`premise` 的 `subkind` 被硬编码枚举限制为 `context | pain | rq | philosophy | preference | constraint`，拒绝 `model`（导致模型类前提被迫暂借 `subkind: philosophy`）。
-2. `E_ROOT_HAS_DEPS`：`premise` 与 `research` 被强制要求零内部出边（`depends_on: []`），导致 `P-08` 对 `P-07` 的真实推导依赖只能退化为无拓扑保护的正文文字提及。
+## 1. Observed Limitations (2026-12-13)
 
-## 2. 根因与架构教训
+Validating `P-07` and `P-08` with the transitional V1.2 Rust `git-reactor` binary exposed two hardcoded ontology restrictions:
 
-- V1.2 将特定方法论本体焊死在内核枚举中，导致工具反过来削足适履地扭曲文档表达。
-- 前提之间客观存在分层推导（如物理寻址前提建立在双层状态机模型前提之上），一刀切禁止出边会切断上游前提修订时的下游 `stale` 提醒。
+1. `E_INVALID_SUBKIND`: `premise` `subkind` values were locked to a closed enum (`context | pain | rq | philosophy | preference | constraint`), rejecting `model` and forcing model premises to masquerade under `subkind: philosophy`.
+2. `E_ROOT_HAS_DEPS`: `premise` and `research` documents were forbidden from declaring outgoing dependencies (`depends_on: []`), preventing `P-08` from declaring a tracked derivation edge to `P-07`.
 
-## 3. 已落地消解结果（2026-12-16 M1 自举闭合）
+## 2. Root Cause & Architectural Lesson
 
-结合 `P-08` §5 扩展点 1 与 `I-01` 两代工具交接决议，本问题无需亦严禁回头修改只读封存仓 `agent-reactor` 中的 Rust 代码，已完成两步闭环消解：
-- **在 `reactor-ts` 插件层解除硬编码限制**：`parseWorkspaceConfig` 解析 `reactor.toml`（`version = 1`）时开放 `[vocab]`（`phases`、`kinds`、`subkinds`，后两者默认空开放数组）并基于 `DEFAULT_RELATIONS` 合并可扩展 `[relations]` 注册表，不焊死封闭 `subkind` 枚举 [anchors:: [parseWorkspaceConfig](builtins/service-doc.ts#L66-L84)] ^e204b7
-- **在本仓文档新语法重构时回填真实分类与推导边**：`P-07-state-index-model.md` 与 `P-08-index-spectrum-block-and-evolution.md` 已更新为 `subkind: model`，并在 `P-08` 显式补回指向 `P-07-state-index-model#^4c19a0` 的块级 `basis` 契约边。
+- Baking a fixed methodology enum into core validation forces authors to distort document semantics around tool limitations, and forbidding inter-premise derivation edges suppresses legitimate 1-hop `stale` propagation when foundational models evolve.
+
+## 3. Implemented Resolution (Closed 2026-12-16 in M1 Self-Hosting)
+
+Following `P-08` §5 Seam 1 and `I-01`'s clean handoff rule (leaving predecessor `agent-reactor` untouched), both limits were resolved in two steps:
+
+- **Remove Hardcoded Enums at the Plugin Config Layer**: `parseWorkspaceConfig` returns v1 defaults when `reactor.toml` is absent and otherwise parses TOML (`version = 1`), requiring non-empty `[vocab].phases` (default `DEFAULT_PHASES`) while keeping `kinds` and `subkinds` open (`[]` default), merging `[relations]` over `DEFAULT_RELATIONS`, and parsing `[workspace]` (`doc_extensions`, `ignore_dirs`), `[aliases]`/`[workspace.aliases]`, and `[cohesion]` (`enabled`, `max_doc_lines`, `max_paragraph_sentences`) [anchors:: [parseWorkspaceConfig](builtins/service-doc.ts#L66-L84)] ^e204b7
+
+- **Restore True Classification & Derivation Edges in `docs/`**: `P-07-state-index-model.md` and `P-08-index-spectrum-block-and-evolution.md` now declare `subkind: model`, and `P-08` carries a tracked block-level `basis` edge to `P-07-state-index-model#^4c19a0`.

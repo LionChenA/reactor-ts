@@ -4,16 +4,18 @@ kind: premise
 subkind: constraint
 phase: exploring
 ---
-# P-06 · 硬边界与阶段约束
+# P-06 · Hard Boundaries & Stage Constraints
 
-- **读写边界**：语义链接留于 `.md` 正文，机器维护的双版本同步水位线 `(base_doc, base_code)` 与块摘要外置至 `.reactor/` 元状态文件；代码与其他文件仅作只读锚定/反查源，核心三阶段管道保持 100% 纯只读。 ^c6d318
+> Language: **English** | [简体中文](../zh-CN/premises/P-06-constraint.md)
 
-- **快慢轨隔离**：确定性快轨必须零模型、零网络、离线 `<1s`；慢轨语义代谢探头与远期高阶形式化验真严禁阻塞日常编辑热路径，缺依赖时静默降级（`exit 0`）。
+- **Read/Write Boundary**: Semantic links live directly inside `.md` prose, whereas machine-maintained dual-tree waterlines `(base_doc, base_code)` and block digests live externally under `.reactor/`; source code and non-doc files are strictly read-only anchor targets, and the three-stage core pipeline remains 100% read-only. ^c6d318
 
-- **单仓 Day-0 相伴成长起步**：首期与 Demo 假设从项目一开始（Day 0）即引入 reactor，使文档库与代码库相伴成长并分别追踪双侧版本哈希；暂不处理存量成熟仓库的冷启动历史回填，跨仓联邦亦不纳入首期核心。
+- **Fast-Track / Slow-Track Isolation**: The deterministic fast track must run offline in `<1s` with zero ML models and zero network calls; slow-track semantic probes and future formal verifiers must never block interactive editing and must degrade gracefully (`exit 0`) when optional runtimes are absent.
 
-- **运行时与依赖边界**：核心层保持纯标准 TypeScript（零平台 API 绑定，唯一锁死 `cordis@4.0.0-rc.14`），CLI 与默认插件以 Bun 为基线并支持编译为全局可执行工具；排除不支持 Bun 且非必需的 `@cordisjs/loader` 与服务端 HMR。
+- **Single-Repository Day-0 Co-Evolution Scope**: M1 assumes `reactor` is adopted from Day 0 so documentation and code co-evolve under tracked dual-tree digests; cold-start backfilling of legacy repositories and cross-repository federation remain out of scope for M1.
 
-- **认识论诚实**：未经实证的假说必须显式标注，系统级验证以真实 Day-0 演进与本仓自举闭环为准，不以纯合成数据冒充结论。
+- **Runtime & Dependency Boundary**: `@reactor/core` remains pure platform-free TypeScript (`"types": []`, pinning only `cordis@4.0.0-rc.14`), while `@reactor/cli` and `@reactor/builtins` target Bun and single-file binary compilation, excluding Bun-incompatible `@cordisjs/loader` and server HMR.
 
-- **已审定收口（2026-12-13）**：原空洞 `P06-EXIT-POLICY` 已收口——`@reactor/core` 零退出码逻辑，退出码由 CLI 模式与策略插件决定（日常 `worktree` 途中模式与慢轨探头恒为 `exit 0`；`--close / --staged` 闭合对账模式下未闭合契约或客观结构损坏返回非零退出码）。
+- **Epistemic Honesty**: Unverified hypotheses must be explicitly labeled as open questions or assumptions, and system claims must be validated against Day-0 E2E fixtures and self-hosting repositories rather than synthetic toy numbers.
+
+- **Ratified Closure (2026-12-13)**: Former hole `P06-EXIT-POLICY` is closed — `@reactor/core` contains zero exit-code logic, while `@reactor/cli` keeps in-flight `worktree` checks at `exit 0` and reserves non-zero exit codes for `--close / --staged` closure failures or configuration/IO errors.

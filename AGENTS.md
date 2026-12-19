@@ -1,10 +1,10 @@
 # AGENTS.md
 
-本仓库为 `reactor-ts`（TypeScript 极简可插拔 `@reactor/core` 与插件体系，CLI 与默认插件以 Bun 为基线）。
+This repository houses `reactor-ts`, a minimal pluggable `@reactor/core` microkernel and plugin ecosystem targeting Bun for its CLI and built-in plugins.
 
-- **历史参考**：前序原型 `agent-reactor`（`archive/v0-final` 与 `v1.2-demo-freeze`）的关键契约已内化入 `docs/research/R-03-v12-light-header-and-toon-contracts.md`，严禁将 V1.2 重型单体假设照搬进本仓核心。
-- **包与目录组织（极轻 Bun Workspaces）**：`packages/core`（`@reactor/core` 纯 TS 零平台 API，唯一 pin `cordis`）、`packages/builtins`（`@reactor/builtins` 轻量零重依赖内置插件）、`packages/cli`（薄壳）；**异构运行时或重依赖插件单列 `packages/<name>`**；外部实验评测数据集外置，不混入本仓；`docs/` 由本仓自研 `reactor` 自举治理（`reactor: true` + `.reactor/ledger.toml`）。
-- **硬护栏**：严禁插件与 CLI 直接 `import "cordis"`；严禁在 `packages/core/src` 引入平台 API；未经当前会话用户明确指令严禁执行 `git commit`。
+- **Historical Reference**: Essential contracts from the predecessor `agent-reactor` prototypes (`archive/v0-final` and `v1.2-demo-freeze`) are internalized in `docs/research/R-03-v12-light-header-and-toon-contracts.md`; never carry legacy V1.2 monolithic assumptions into `@reactor/core`.
+- **Workspace Layout (Bun Workspaces)**: `packages/core` (`@reactor/core`, pure platform-free TypeScript pinning only `cordis`), `packages/builtins` (`@reactor/builtins`, zero-heavy-dependency built-in plugins), and `packages/cli` (thin 5-command shell); **plugins requiring heterogeneous runtimes or heavy dependencies live in standalone `packages/<name>` packages**; external benchmark datasets live outside this repository; `docs/` is self-hosted by `reactor` (`reactor: true` + `.reactor/ledger.toml`), while `docs/zh-CN/` provides 1:1 Simplified Chinese mirrors (`reactor: false`).
+- **Hard Guardrails**: Plugins and the CLI must never `import "cordis"` directly; `packages/core/src` must never import platform APIs; never run `git commit` without explicit user instruction in the current turn.
 
 ## GitHub Workflow
 

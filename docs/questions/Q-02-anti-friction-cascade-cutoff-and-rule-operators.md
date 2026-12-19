@@ -4,77 +4,55 @@ kind: question
 subkind: guiding
 phase: exploring
 ---
-# Q-02 · 防摩擦爆炸与防级联雪崩：早停截断、可复用规则算子与形式化工具边界
+# Q-02 · Preventing Friction Explosion & Cascade Avalanches: Early Cutoff, Rule Operators & Formal Verification Boundaries
 
-> **定位与阶段边界**：本文档承接 `P-03`（三层同构状态机）、`P-07`（双哈希追踪与事件边界同步）及 `Q-01`（形式化连续谱），探讨如何在压制协作摩擦爆炸的同时阻断级联雪崩，并确立 `Lean` 等形式化工具作为**长期高阶核心特性**的演化方向与可复用 `Rule` 算子抽象。 ^6c8f13
-> 遵照 2026-12-13 人类拍板，`Lean` 等形式化工具保持为**长期开放问题（`phase: exploring`）**：先完整沉淀今日状态机与同步边界的新思考，具体引入时机与工程接入方式留待后续阶段专门设计，Demo 期不将重型证明器引入在线 CLI 运行时。
-> 只读历史参考：前序原型 `agent-reactor` V1.2 文档中的 `D-00`、`D-06`、`Q-06` 与 `R-04`。
-> 上游基线：[basis:: [[P-03-rq#^a3f109]]] · [basis:: [[P-04-philosophy#^b4e201]]] · [basis:: [[P-06-constraint#^c6d318]]] · [basis:: [[P-07-state-index-model#^4c19a0]]]
+> Language: **English** | [简体中文](../zh-CN/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md)
 
----
+> **Scope & Stage Boundary**: Building on `P-03` (three-layer state machine), `P-07` (dual-tree waterlines and event-boundary closure), and `Q-01` (formalization spectrum), this document examines how to suppress maintenance friction while damping invalidation avalanches, positioning reusable `Rule` operators and `Lean` formal verification as long-term capabilities (`phase: exploring`, excluded from online M1 CLI runtime). ^6c8f13
+> Historical lineage: predecessor `agent-reactor` V1.2 records `D-00`, `D-06`, `Q-06`, and `R-04` (read-only).
+> Upstream Basis: [basis:: [[P-03-rq#^a3f109]]] · [basis:: [[P-04-philosophy#^b4e201]]] · [basis:: [[P-06-constraint#^c6d318]]] · [basis:: [[P-07-state-index-model#^4c19a0]]]
 
-## 1. 核心张力：摩擦爆炸与级联雪崩的跷跷板
+## 1. Core Tension: Friction Explosion vs. Cascade Avalanche
 
-在维护 `doc ↔ code` 与 `doc ↔ doc` 耦合状态机时，过严与过松会分别触发两类系统性失效：
+- **Friction Explosion**: Requiring ticket creation, full-graph re-verification, and formal proofs on every minor edit makes metadata upkeep costlier than engineering itself, incentivizing gate bypasses or superficial alarm-clearing (`P-02`).
 
-- **摩擦爆炸（Friction Explosion）**：若每次微小改动都强制走完建单、全量重验、跨层同步与形式化证明，维护元数据的成本将反超业务开发本身，直接诱发绕过校验或“只消告警不改实质”的形式化应付（`P-02` 痛点 3）。
-- **级联雪崩（Cascade Avalanche）**：当知识图谱局部变稠密（`Q-01` 洞见 1）后，若底层前提或公共模块的一次常规措辞/实现调整沿有向边无阻尼传导，一次提交就会把十余篇下游文档同时击穿为失步阻断态，导致单个问题单元永远无法在有限步内闭合。
+- **Cascade Avalanche**: Once subgraphs become locally dense (`Q-01` Insight 1), undamped propagation of routine wording or internal code edits across transitive edges can flip dozens of downstream nodes into blocking errors in a single commit.
 
----
+## 2. Lessons & Graph Mechanisms Drawn from Theorem Provers (`Lean` / `Mathlib`)
 
-## 2. Lean 等形式化工具：哪里是陷阱，哪里是真解
+### 2.1 Rejecting Online Day-0 Prose Proving (Not Formal Verification Itself)
 
-### 2.1 否决“Day-0 全量散文同步过证明器”（防早期摩擦爆炸，而非否定形式化）
+- `[Fact]` Predecessor V1.2 `D-00` and `R-04` retired online Day-0 `Lean 4` / `Bend 2` proving over raw prose because proof assistants lack native Git/FS I/O, LLM-synthesized proof scripts suffer high compile failure rates, and mis-formalized inequalities can yield false-green proofs — a rejection of premature online proving on volatile drafts rather than high-maturity formal verification.
 
-- `[事实]` V1.2 曾在早期并行试验在线 `Lean 4` 与 `Bend 2`，后于 `D-00` 归档在线双栈：`R-04` 实测表明证明语言无原生文件/Git I/O，LLM 裸写证明脚本编译失败率高，且曾出现不等式方向写反的“假绿”翻译失真。
-- **边界澄清**：上述历史教训否决的是“在探索期对全量自然语言正文做实时在线证明”（那会造成终极摩擦爆炸），而**绝非否定形式化工具在系统高成熟度阶段的核心价值**。
+### 2.2 Two Deterministic Algebraic Mechanisms Portable to TypeScript Plugins
 
-### 2.2 从定理证明器（Lean / Mathlib）提取两项确定性图机制
+1. **Statement-vs-Body Separation (`Early Cutoff` / Proof Irrelevance)**:
+   - In `Lean` (`Mathlib`), downstream theorems depend solely on an upstream theorem's `Statement` signature rather than its opaque `Proof` body, halting invalidation at hop 0 whenever edits leave the `Statement` digest unchanged.
+   - **Mapping to `reactor-ts`**: Exported code signatures (`Statement`) vs. private implementations (`Body`), and single-line `^slug-id` contract assertions (`Statement`) vs. surrounding prose derivations (`Body`), achieve zero-ML 0-hop early cutoff.
 
-大型形式化定理库（如 `Lean` 的 `Mathlib`，十余万条强依赖定理）之所以高频修改却不发生级联雪崩，靠的不是“证明器算得快”，而是以下两项**无需在线运行证明器即可直接移植为 TypeScript 图算子**的代数机制：
+2. **Localized Obligation Damping (`sorry` / 1-Hop `stale` Buffering)**:
+   - When an upstream `Statement` genuinely changes, `Lean` permits explicit `sorry` placeholders so local edits can close honestly while recording unresolved obligations in the dependency graph — isomorphic to `P-07` §4's **1-hop `stale` damping** that absorbs multi-hop shockwaves into bounded follow-up tasks.
 
-1. **声明与证明分离的早停截断（`Statement` vs `Opaque Proof` / Early Cutoff）**：
-   - 在 `Lean` 中，定理严格拆分为对外契约签名（`Statement`）与内部证明体（`Proof`），遵循**证明无关性（Proof Irrelevance）**——下游定理只依赖上游的 `Statement`，绝不依赖上游的 `Proof` 细节。
-   - 只要编辑仅停留在内部 `Proof` 而未改变 `Statement` 指纹，依赖传播在**第 0 跳就地早停截断（Early Cutoff）**，下游零告警。
-   - **同构映射至 `reactor-ts`**：`code` 侧的导出接口签名是 `Statement`、私有实现体是 `Proof`（`Q-01` 洞见 3）；`doc` 侧的结论/契约断言块是 `Statement`、背景推导与过程记录是 `Proof`。强契约边一旦只锚定 `Statement` 块摘要，绝大多数日常润色与内部重构都不会触发任何下游级联。
-2. **显式空洞的局部化阻尼（`sorry` / `?TODO` 同构于一跳挂账）**：
-   - 当底层 `Statement` 确实发生破坏性变更时，`Lean` 允许在受波及下游填入显式 `sorry`（同构于 `Bend 2` 的 `?TODO`），令当前修改先行闭合（压低当次摩擦），同时由系统在拓扑上忠实标记该节点“含未决义务”（守住全局诚实性）。
-   - **同构映射至 `reactor-ts`**：即 `P-07` §4 的**“一跳闭合、二跳及远端标 `stale` 或转 `todo` / `[?...]`”**——用显式待办空洞吸收跨跳冲击波，把一次雪崩拆解为若干个后续可独立按图索骥闭合的微问题单元。
+### 2.3 Long-Term Roles for Formal Verification (`Lean` / Model Checkers)
 
-### 2.3 作为长期高阶核心特性的三点新思考（2026-12-13 补充）
+1. **Top-of-Spectrum Crystallization (`doc ↔ formal ↔ code`)**: While 90% of Day-0 logic remains in prose and code, the critical 5%–10% of `stone/lattice` state-machine invariants (safety, conservation, unreachable hazard states) can gain optional formal spec nodes mounted as plugins without expanding `@reactor/core`.
 
-结合今日确立的“未来程序员只通过自然语言开发”、“三层同构状态机”（`P-03`）与“双版本哈希 + 事件边界同步”（`P-07`），`Lean` 等形式化工具在远期架构中具备更完整的核心生态位：
+2. **Cold-Path Meta-Verification of Governance Rules**: Because phase sets, relation types, and `(H_doc, H_code)` transitions form a small finite system, `Lean` (`decide / omega / aesop`) or model checkers (`Alloy / TLA+`) can prove offline that configured rule sets are deadlock-free and have bounded blocking radius.
 
-1. **形式化连续谱的顶层结晶（对象层 A 核心状态机不变量）**：
-   - 沿 `Q-01` 洞见 3 的形式化连续谱，Day-0 相伴成长中 90% 的易变内容留在自然语言与代码层；但当对象系统中最关键的 5%–10% 核心状态机不变量（如协议转移合法性、核心守恒律、危险状态不可达性）演进至 `stone/lattice` 高相态后，可向上生长出形式化规格锚点。
-   - 由此形成 **`doc`（自然语言意图状态） ↔ `formal`（核心状态机不变量的数学复述，如 Lean） ↔ `code`（可执行过指定实现）** 的三阶复述图；在 `@reactor/core` 中，形式化文件仅作为插件挂载的另一类只读/派生节点与边，无需改动微内核四原语。
+3. **Agent-Mediated Asynchronous Translation**: At closure or phase-promotion checkpoints, Agents can derive candidate formal specs in the background and project counterexamples or unproved obligations back into plain-language `Diagnostic` records without requiring humans to write proof scripts on the hot path.
 
-2. **自指层元规则的无死锁与防雪崩元验证（演进层 B 与生命周期层 C）**：
-   - 状态机相态集合、边类型、双哈希偏序 `(H_doc, H_code)` 与 `.reactor/rules` 算子转移表本身构成极小的有限形式系统。
-   - 利用 `Lean`（其 `decide / omega / aesop` 自动化策略成熟）或模型检验器在冷路径对规则集做元证明，可从数学上担保用户配置的治理规则组合**自身无循环死锁、强阻断半径有界（防级联雪崩），且任意失步态均存在有限步合法闭合路径**。
+## 3. Candidate Reusable `Rule` Operator Plugin Vocabulary (M4)
 
-3. **借事件边界与 Agent 翻译层隐藏形式化摩擦**：
-   - 在“人类几乎只通过自然语言开发”（`P-03`）的前提下，形式化层不应要求人类手写证明代码，也不应阻塞日常 `worktree` 途中试错热路径。
-   - 依托 `P-07` 的闭合检查点与相态跃迁边界，未来可由 Agent 从高相态自然语言状态机辅助派生形式化规格并在后台异步验真：证明通过则锁定高阶契约，未证分支（`sorry`）或反例则反向投射回人类可读的自然语言 `Diagnostic` 与内生 `todo`。
-
----
-
-## 3. 承接 V1.2 的可复用 `Rule` 算子插件抽象
-
-`agent-reactor` V1.2 在 `D-06` 验证了 **`select`（节点/相态筛选）+ `operator`（已认证确定性算子）+ `level`（`warn | enforce`）+ `remediation`（`why + hint`）** 的声明式规则复用模式。在 `reactor-ts` 中，遵照 `S-01` 微内核边界，规则引擎不进入 `@reactor/core`，而是作为标准插件消费 `Node / Location / Edge` 并产出 `Diagnostic`，候选最小算子集如下：
-
-| 候选可复用算子 | 解决的核心问题 | 输入信号（基于 `S-01` 原语与外置账本） | 预期行为 |
+| Candidate Operator | Problem Addressed | Input Signals (`S-01` Primitives + External Ledger) | Expected Behavior |
 | :--- | :--- | :--- | :--- |
-| **`signature_cutoff`** | 防假阳性级联雪崩 | 节点/代码的契约签名块摘要 vs 全文摘要 | 仅当被锚定的契约签名块（`Statement`）摘要变化时向下游传播失步，内部实现/论证修改 0 跳早停 |
-| **`closure_ratchet`** | 防途中打断摩擦 | `(H_doc, H_code)` 水位线 + 方案 3 闭合检查点信号 | 途中（`worktree` / `in_progress`）降级为非阻断导航提示；仅在 `todo/issue` 闭合、`--staged` 或 `--close` 时核验双向写回 |
-| **`bounded_cascade`** | 切断多跳级联风暴 | 强契约有向图 `G_contract` 跳数距离 | 上游契约变更时，仅对 1-hop 直连节点要求同次确认或挂 `todo`，`>= 2` 跳下游仅标 `stale` 异步消解 |
-| **`phase_monotonicity`** | 守住结晶状态单调性 | 节点/局部作用域 `phase` 与出边目标 `phase` | 承接 V1.2 `edge_constraint` 与 `forbid_ast`，拦截 `stone/lattice` 依赖未决流沙、归档废案或残留未决空洞 |
+| **`signature_cutoff`** | False-positive cascades | Contract block/signature digest vs. whole-file digest | Propagate drift only when anchored `Statement` digests change; 0-hop cutoff on body edits |
+| **`closure_ratchet`** | Mid-task interruption | `(H_doc, H_code)` waterlines + Option-3 closure trigger | Stay advisory (`exit 0`) in-flight; enforce bidirectional write-back only on `--staged`, `--close`, or task completion |
+| **`bounded_cascade`** | Multi-hop invalidation storms | Directed hop distance on `G_contract` | Require review or task creation only on 1-hop `basis` dependents; damp `>= 2` hops |
+| **`phase_monotonicity`** | Premature contract coupling | Source and target `phase` + `supersedes` edges | Block `stone/lattice` contracts from citing `chaos/exploring` drafts, `archived` docs, or superseded targets |
 
----
+## 4. Open Research Questions
 
-## 4. 待验证开放问题（Demo 期保持开放）
-
-- [?Q02-STATEMENT-BODY-CUTOFF: 在 Markdown 文档与代码中，如何以最低标注成本切分“对外契约签名块（Statement）”与“内部论证/实现体（Body）”，使 signature_cutoff 算子零模型实现早停截断？]
-- [?Q02-RULE-OPERATOR-VOCAB: 承接 V1.2 select + operator + remediation 规则结构落地为 reactor-ts 插件时，上述四项状态机算子与 V1.2 原六大结构算子如何合并裁剪为最小正交词表？]
-- [?Q02-COLD-FORMAL-BACKEND: 远期引入形式化工具（用于元规则无死锁证明及高相态对象状态机核心不变量结晶）时，单栈后端应选自动化策略成熟的 Lean 4、模型检验器（Alloy / TLA+），还是延续 V1.2 的 Bend 2？]
-- [?Q02-NATURAL-LANGUAGE-FORMAL-BRIDGE: 在程序员只通过自然语言交互的前提下，未来何时、以何种低摩擦机制触发从高相态自然语言状态机向形式化规格的派生、后台异步验真与反例自然语言回投？]
+- [?Q02-STATEMENT-BODY-CUTOFF: How can Markdown documents and source files partition external contract statements from internal bodies at minimal annotation cost to power zero-ML signature_cutoff?]
+- [?Q02-RULE-OPERATOR-VOCAB: How should the four state-machine operators above merge with V1.2 structural checks into a minimal orthogonal declarative rule vocabulary for an M4 plugin?]
+- [?Q02-COLD-FORMAL-BACKEND: For offline meta-rule deadlock proofs and high-maturity invariant verification, should an external M4 plugin target Lean 4, a model checker (Alloy / TLA+), or both?]
+- [?Q02-NATURAL-LANGUAGE-FORMAL-BRIDGE: Under a natural-language-first workflow, what checkpoint protocol best triggers background formal spec derivation and projects counterexamples back into readable diagnostics?]

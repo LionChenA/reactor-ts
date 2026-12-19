@@ -1,345 +1,345 @@
 base_code_tree = "3160bca837f6bae1"
-base_doc_tree = "6f18dd97f66a997f"
-parent_git_rev = "fd796db50a6bc5cc2f88ca21cac2d0273dcfe52d"
+base_doc_tree = "281e3f429552245f"
+parent_git_rev = "383750828b5fc1bfa47902a5f2e0f6c0aa3f0be5"
 version = 1
 
 [blocks]
-"docs/issues/I-01-demo-mvp-and-evolution-roadmap.md#^7e4a90" = "28698fc11d56c5b4"
-"docs/issues/I-02-git-reactor-ontology-limits.md#^e204b7" = "610a8a1718aae026"
-"docs/premises/P-03-rq.md#^a3f109" = "d32dd22265efeab3"
-"docs/premises/P-04-philosophy.md#^b4e201" = "5dc92273607c891f"
-"docs/premises/P-06-constraint.md#^c6d318" = "f661145e9913a082"
-"docs/premises/P-07-state-index-model.md#^4c19a0" = "839727ec88c0d1ea"
-"docs/premises/P-08-index-spectrum-block-and-evolution.md#^8e5b24" = "2fc6ba83da328884"
-"docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md#^5a1d70" = "823d026a8f3dd4e1"
-"docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md#^6c8f13" = "f1b199df3a718f04"
-"docs/questions/Q-03-link-ergonomics-density-and-plugin-config.md#^9e2b41" = "51c00be1e6ad961f"
-"docs/research/R-01-cordis-v4-bun-compatibility.md#^1f7c32" = "129d3778f55f445f"
-"docs/research/R-02-plugin-driven-microkernel-paradigm.md#^2d9a45" = "911896b09a26836a"
-"docs/research/R-03-v12-light-header-and-toon-contracts.md#^3b6e58" = "04c3b50ca557e120"
-"docs/specs/S-01-reactor-core-microkernel.md#^s01a01" = "78cb886bcc8f235a"
-"docs/specs/S-01-reactor-core-microkernel.md#^s01a02" = "883ecc8f7906946d"
-"docs/specs/S-01-reactor-core-microkernel.md#^s01a03" = "1efcb88940f3df35"
-"docs/specs/S-01-reactor-core-microkernel.md#^s01a04" = "d73c7acb0c8ba0b9"
-"docs/specs/S-01-reactor-core-microkernel.md#^s01a05" = "c38aaabe3388b8ac"
-"docs/specs/S-01-reactor-core-microkernel.md#^s01f10" = "463611c5dfcfc682"
-"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a01" = "991fb15ca7cd444e"
-"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a02" = "df90e0f5ddbf53b7"
-"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a03" = "bd8d36e1c6f066b0"
-"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a04" = "522b5b4aaeb002bc"
-"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02f10" = "e6c4a079b1a09dad"
+"docs/issues/I-01-demo-mvp-and-evolution-roadmap.md#^7e4a90" = "c3f836bd4287a37f"
+"docs/issues/I-02-git-reactor-ontology-limits.md#^e204b7" = "b571b2c26927e072"
+"docs/premises/P-03-rq.md#^a3f109" = "41ba3eb811732bd5"
+"docs/premises/P-04-philosophy.md#^b4e201" = "53a78fe7bc82348d"
+"docs/premises/P-06-constraint.md#^c6d318" = "53f1142dca0d11ce"
+"docs/premises/P-07-state-index-model.md#^4c19a0" = "a15bb2b112a107d4"
+"docs/premises/P-08-index-spectrum-block-and-evolution.md#^8e5b24" = "8ab4681850c0538e"
+"docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md#^5a1d70" = "9e45e2f1a2d2243b"
+"docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md#^6c8f13" = "758cc8a796ce13be"
+"docs/questions/Q-03-link-ergonomics-density-and-plugin-config.md#^9e2b41" = "29391ecbbde4c886"
+"docs/research/R-01-cordis-v4-bun-compatibility.md#^1f7c32" = "0d2f8ddd9fe991ae"
+"docs/research/R-02-plugin-driven-microkernel-paradigm.md#^2d9a45" = "65047d57e2e9702f"
+"docs/research/R-03-v12-light-header-and-toon-contracts.md#^3b6e58" = "57f8be65cb6b16f4"
+"docs/specs/S-01-reactor-core-microkernel.md#^s01a01" = "7e54194d3a5815ab"
+"docs/specs/S-01-reactor-core-microkernel.md#^s01a02" = "2477789e9b2b179e"
+"docs/specs/S-01-reactor-core-microkernel.md#^s01a03" = "a964fa6779ea9188"
+"docs/specs/S-01-reactor-core-microkernel.md#^s01a04" = "58f01351e0fbbaac"
+"docs/specs/S-01-reactor-core-microkernel.md#^s01a05" = "616bca9c2815ad8a"
+"docs/specs/S-01-reactor-core-microkernel.md#^s01f10" = "8830b573a9bb1c4d"
+"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a01" = "4de9809648111d80"
+"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a02" = "53cb18eaf1a8f1a5"
+"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a03" = "f1d340b959f212fa"
+"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a04" = "d665c34eb0a6d877"
+"docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02f10" = "6d86ee1f800048a5"
 
 [[edges]]
 from = "docs/issues/I-01-demo-mvp-and-evolution-roadmap.md"
-from_digest = "08032dac0c16d45b"
+from_digest = "dc805cc850733676"
 rel = "basis"
 to = "docs/premises/P-03-rq.md#^a3f109"
-to_digest = "d32dd22265efeab3"
+to_digest = "41ba3eb811732bd5"
 
 [[edges]]
 from = "docs/issues/I-01-demo-mvp-and-evolution-roadmap.md"
-from_digest = "08032dac0c16d45b"
+from_digest = "dc805cc850733676"
 rel = "basis"
 to = "docs/premises/P-06-constraint.md#^c6d318"
-to_digest = "f661145e9913a082"
+to_digest = "53f1142dca0d11ce"
 
 [[edges]]
 from = "docs/issues/I-01-demo-mvp-and-evolution-roadmap.md"
-from_digest = "08032dac0c16d45b"
+from_digest = "dc805cc850733676"
 rel = "basis"
 to = "docs/premises/P-07-state-index-model.md#^4c19a0"
-to_digest = "839727ec88c0d1ea"
+to_digest = "a15bb2b112a107d4"
 
 [[edges]]
 from = "docs/issues/I-01-demo-mvp-and-evolution-roadmap.md"
-from_digest = "08032dac0c16d45b"
+from_digest = "dc805cc850733676"
 rel = "basis"
 to = "docs/premises/P-08-index-spectrum-block-and-evolution.md#^8e5b24"
-to_digest = "2fc6ba83da328884"
+to_digest = "8ab4681850c0538e"
 
 [[edges]]
 from = "docs/issues/I-01-demo-mvp-and-evolution-roadmap.md"
-from_digest = "08032dac0c16d45b"
+from_digest = "dc805cc850733676"
 rel = "basis"
 to = "docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md#^5a1d70"
-to_digest = "823d026a8f3dd4e1"
+to_digest = "9e45e2f1a2d2243b"
 
 [[edges]]
 from = "docs/issues/I-01-demo-mvp-and-evolution-roadmap.md"
-from_digest = "08032dac0c16d45b"
+from_digest = "dc805cc850733676"
 rel = "basis"
 to = "docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md#^6c8f13"
-to_digest = "f1b199df3a718f04"
+to_digest = "758cc8a796ce13be"
 
 [[edges]]
 from = "docs/issues/I-02-git-reactor-ontology-limits.md"
-from_digest = "173d0ce09d749185"
+from_digest = "0b7529ab74ec373b"
 rel = "basis"
 to = "docs/premises/P-08-index-spectrum-block-and-evolution.md#^8e5b24"
-to_digest = "2fc6ba83da328884"
+to_digest = "8ab4681850c0538e"
 
 [[edges]]
 from = "docs/issues/I-02-git-reactor-ontology-limits.md#^e204b7"
-from_digest = "610a8a1718aae026"
+from_digest = "b571b2c26927e072"
 rel = "anchors"
 to = "packages/builtins/src/service-doc.ts#L66-L84"
 to_digest = "5d20b0764c234921"
 
 [[edges]]
 from = "docs/issues/I-03-m1-execution-and-cutover-plan.md"
-from_digest = "b7e3231c91301188"
+from_digest = "ac245b9f6baf7946"
 rel = "basis"
 to = "docs/issues/I-01-demo-mvp-and-evolution-roadmap.md#^7e4a90"
-to_digest = "28698fc11d56c5b4"
+to_digest = "c3f836bd4287a37f"
 
 [[edges]]
 from = "docs/issues/I-03-m1-execution-and-cutover-plan.md"
-from_digest = "b7e3231c91301188"
+from_digest = "ac245b9f6baf7946"
 rel = "basis"
 to = "docs/issues/I-02-git-reactor-ontology-limits.md#^e204b7"
-to_digest = "610a8a1718aae026"
+to_digest = "b571b2c26927e072"
 
 [[edges]]
 from = "docs/issues/I-03-m1-execution-and-cutover-plan.md"
-from_digest = "b7e3231c91301188"
+from_digest = "ac245b9f6baf7946"
 rel = "basis"
 to = "docs/premises/P-06-constraint.md#^c6d318"
-to_digest = "f661145e9913a082"
+to_digest = "53f1142dca0d11ce"
 
 [[edges]]
 from = "docs/issues/I-03-m1-execution-and-cutover-plan.md"
-from_digest = "b7e3231c91301188"
+from_digest = "ac245b9f6baf7946"
 rel = "basis"
 to = "docs/premises/P-07-state-index-model.md#^4c19a0"
-to_digest = "839727ec88c0d1ea"
+to_digest = "a15bb2b112a107d4"
 
 [[edges]]
 from = "docs/issues/I-03-m1-execution-and-cutover-plan.md"
-from_digest = "b7e3231c91301188"
+from_digest = "ac245b9f6baf7946"
 rel = "basis"
 to = "docs/premises/P-08-index-spectrum-block-and-evolution.md#^8e5b24"
-to_digest = "2fc6ba83da328884"
+to_digest = "8ab4681850c0538e"
 
 [[edges]]
 from = "docs/issues/I-03-m1-execution-and-cutover-plan.md"
-from_digest = "b7e3231c91301188"
+from_digest = "ac245b9f6baf7946"
 rel = "basis"
 to = "docs/specs/S-01-reactor-core-microkernel.md#^s01f10"
-to_digest = "463611c5dfcfc682"
+to_digest = "8830b573a9bb1c4d"
 
 [[edges]]
 from = "docs/issues/I-03-m1-execution-and-cutover-plan.md"
-from_digest = "b7e3231c91301188"
+from_digest = "ac245b9f6baf7946"
 rel = "basis"
 to = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02f10"
-to_digest = "e6c4a079b1a09dad"
+to_digest = "6d86ee1f800048a5"
 
 [[edges]]
 from = "docs/premises/P-08-index-spectrum-block-and-evolution.md"
-from_digest = "28e1f73294a0fa5f"
+from_digest = "e56407ade2d230a9"
 rel = "basis"
 to = "docs/premises/P-07-state-index-model.md#^4c19a0"
-to_digest = "839727ec88c0d1ea"
+to_digest = "a15bb2b112a107d4"
 
 [[edges]]
 from = "docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md"
-from_digest = "1f8f3c87e4ade387"
+from_digest = "40fe5ec69d3bd97e"
 rel = "basis"
 to = "docs/premises/P-03-rq.md#^a3f109"
-to_digest = "d32dd22265efeab3"
+to_digest = "41ba3eb811732bd5"
 
 [[edges]]
 from = "docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md"
-from_digest = "1f8f3c87e4ade387"
+from_digest = "40fe5ec69d3bd97e"
 rel = "basis"
 to = "docs/premises/P-04-philosophy.md#^b4e201"
-to_digest = "5dc92273607c891f"
+to_digest = "53a78fe7bc82348d"
 
 [[edges]]
 from = "docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md"
-from_digest = "46940d41796f74ec"
+from_digest = "7ca5a8deb476e1d7"
 rel = "basis"
 to = "docs/premises/P-03-rq.md#^a3f109"
-to_digest = "d32dd22265efeab3"
+to_digest = "41ba3eb811732bd5"
 
 [[edges]]
 from = "docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md"
-from_digest = "46940d41796f74ec"
+from_digest = "7ca5a8deb476e1d7"
 rel = "basis"
 to = "docs/premises/P-04-philosophy.md#^b4e201"
-to_digest = "5dc92273607c891f"
+to_digest = "53a78fe7bc82348d"
 
 [[edges]]
 from = "docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md"
-from_digest = "46940d41796f74ec"
+from_digest = "7ca5a8deb476e1d7"
 rel = "basis"
 to = "docs/premises/P-06-constraint.md#^c6d318"
-to_digest = "f661145e9913a082"
+to_digest = "53f1142dca0d11ce"
 
 [[edges]]
 from = "docs/questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md"
-from_digest = "46940d41796f74ec"
+from_digest = "7ca5a8deb476e1d7"
 rel = "basis"
 to = "docs/premises/P-07-state-index-model.md#^4c19a0"
-to_digest = "839727ec88c0d1ea"
+to_digest = "a15bb2b112a107d4"
 
 [[edges]]
 from = "docs/questions/Q-03-link-ergonomics-density-and-plugin-config.md"
-from_digest = "29983f2ed5d2a9e1"
+from_digest = "3e78bc391828ab3e"
 rel = "basis"
 to = "docs/premises/P-06-constraint.md#^c6d318"
-to_digest = "f661145e9913a082"
+to_digest = "53f1142dca0d11ce"
 
 [[edges]]
 from = "docs/questions/Q-03-link-ergonomics-density-and-plugin-config.md"
-from_digest = "29983f2ed5d2a9e1"
+from_digest = "3e78bc391828ab3e"
 rel = "basis"
 to = "docs/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md#^5a1d70"
-to_digest = "823d026a8f3dd4e1"
+to_digest = "9e45e2f1a2d2243b"
 
 [[edges]]
 from = "docs/questions/Q-03-link-ergonomics-density-and-plugin-config.md"
-from_digest = "29983f2ed5d2a9e1"
+from_digest = "3e78bc391828ab3e"
 rel = "basis"
 to = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02f10"
-to_digest = "e6c4a079b1a09dad"
+to_digest = "6d86ee1f800048a5"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md"
-from_digest = "6212e3589b3e70ce"
+from_digest = "5fc529e229a590e0"
 rel = "basis"
 to = "docs/premises/P-03-rq.md#^a3f109"
-to_digest = "d32dd22265efeab3"
+to_digest = "41ba3eb811732bd5"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md"
-from_digest = "6212e3589b3e70ce"
+from_digest = "5fc529e229a590e0"
 rel = "basis"
 to = "docs/premises/P-04-philosophy.md#^b4e201"
-to_digest = "5dc92273607c891f"
+to_digest = "53a78fe7bc82348d"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md"
-from_digest = "6212e3589b3e70ce"
+from_digest = "5fc529e229a590e0"
 rel = "basis"
 to = "docs/premises/P-06-constraint.md#^c6d318"
-to_digest = "f661145e9913a082"
+to_digest = "53f1142dca0d11ce"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md"
-from_digest = "6212e3589b3e70ce"
+from_digest = "5fc529e229a590e0"
 rel = "basis"
 to = "docs/research/R-01-cordis-v4-bun-compatibility.md#^1f7c32"
-to_digest = "129d3778f55f445f"
+to_digest = "0d2f8ddd9fe991ae"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md"
-from_digest = "6212e3589b3e70ce"
+from_digest = "5fc529e229a590e0"
 rel = "basis"
 to = "docs/research/R-02-plugin-driven-microkernel-paradigm.md#^2d9a45"
-to_digest = "911896b09a26836a"
+to_digest = "65047d57e2e9702f"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md#^s01a01"
-from_digest = "78cb886bcc8f235a"
+from_digest = "7e54194d3a5815ab"
 rel = "anchors"
 to = "packages/core/src/types.ts#L7-L62"
 to_digest = "17ccc4e63e5ad215"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md#^s01a02"
-from_digest = "883ecc8f7906946d"
+from_digest = "2477789e9b2b179e"
 rel = "anchors"
 to = "packages/core/src/facade.ts#L48-L57"
 to_digest = "3842194ea5f42d9e"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md#^s01a03"
-from_digest = "1efcb88940f3df35"
+from_digest = "a964fa6779ea9188"
 rel = "anchors"
 to = "packages/core/src/facade.ts#L93-L110"
 to_digest = "d77d6b0347f8ca41"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md#^s01a04"
-from_digest = "d73c7acb0c8ba0b9"
+from_digest = "58f01351e0fbbaac"
 rel = "anchors"
 to = "packages/core/src/context.ts#L66-L93"
 to_digest = "ab53a0434621e4e6"
 
 [[edges]]
 from = "docs/specs/S-01-reactor-core-microkernel.md#^s01a05"
-from_digest = "c38aaabe3388b8ac"
+from_digest = "616bca9c2815ad8a"
 rel = "anchors"
 to = "packages/core/src/facade.ts#L127-L169"
 to_digest = "9d8b7a330dbb7ac3"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md"
-from_digest = "4d98a8a58ff2cffd"
+from_digest = "39c7d1635a48ef23"
 rel = "basis"
 to = "docs/premises/P-03-rq.md#^a3f109"
-to_digest = "d32dd22265efeab3"
+to_digest = "41ba3eb811732bd5"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md"
-from_digest = "4d98a8a58ff2cffd"
+from_digest = "39c7d1635a48ef23"
 rel = "basis"
 to = "docs/premises/P-06-constraint.md#^c6d318"
-to_digest = "f661145e9913a082"
+to_digest = "53f1142dca0d11ce"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md"
-from_digest = "4d98a8a58ff2cffd"
+from_digest = "39c7d1635a48ef23"
 rel = "basis"
 to = "docs/premises/P-07-state-index-model.md#^4c19a0"
-to_digest = "839727ec88c0d1ea"
+to_digest = "a15bb2b112a107d4"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md"
-from_digest = "4d98a8a58ff2cffd"
+from_digest = "39c7d1635a48ef23"
 rel = "basis"
 to = "docs/premises/P-08-index-spectrum-block-and-evolution.md#^8e5b24"
-to_digest = "2fc6ba83da328884"
+to_digest = "8ab4681850c0538e"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md"
-from_digest = "4d98a8a58ff2cffd"
+from_digest = "39c7d1635a48ef23"
 rel = "basis"
 to = "docs/research/R-03-v12-light-header-and-toon-contracts.md#^3b6e58"
-to_digest = "04c3b50ca557e120"
+to_digest = "57f8be65cb6b16f4"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md"
-from_digest = "4d98a8a58ff2cffd"
+from_digest = "39c7d1635a48ef23"
 rel = "basis"
 to = "docs/specs/S-01-reactor-core-microkernel.md#^s01f10"
-to_digest = "463611c5dfcfc682"
+to_digest = "8830b573a9bb1c4d"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a01"
-from_digest = "991fb15ca7cd444e"
+from_digest = "4de9809648111d80"
 rel = "anchors"
 to = "packages/builtins/src/service-doc.ts#L87-L130"
 to_digest = "40f9ba9c4f4d8bc9"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a02"
-from_digest = "df90e0f5ddbf53b7"
+from_digest = "53cb18eaf1a8f1a5"
 rel = "anchors"
 to = "packages/builtins/src/service-ledger.ts#L98-L110"
 to_digest = "273168dec7eb65ba"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a03"
-from_digest = "bd8d36e1c6f066b0"
+from_digest = "f1d340b959f212fa"
 rel = "anchors"
 to = "packages/cli/src/index.ts#L195-L214"
 to_digest = "3dd7b3ce4694facb"
 
 [[edges]]
 from = "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md#^s02a04"
-from_digest = "522b5b4aaeb002bc"
+from_digest = "d665c34eb0a6d877"
 rel = "anchors"
 to = "packages/builtins/src/analyze-closure.ts#L53-L74"
 to_digest = "531a283afe20695d"

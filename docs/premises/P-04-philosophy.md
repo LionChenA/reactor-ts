@@ -4,10 +4,16 @@ kind: premise
 subkind: philosophy
 phase: exploring
 ---
-# P-04 · 最小原则与分层立场
+# P-04 · Minimalist Principles & Architectural Stance
 
-- **先极简核心、后插件叠加**：先建立最小可用核心闭环（`S-01` 冻结底板 + `I-01` M1 快轨状态机 Linter），再以可选插件渐进叠加代码外壳过滤、慢轨语义代谢、声明式规则算子与 `Lean` 等高阶形式化能力。 ^b4e201
-- **单向声明、双向可查**：文件内部仅单向声明出边（结合 `P-08` 按需 `^slug-id` 块级锚定与代码注释 `TODO` 只读反查），不要求手写双份反链；双向导航与影响传播统一由工具计算。
-- **面向全部 `.md`、插件收口准入**：核心底板面向仓内所有 `.md` 文件，由准入与关系提取插件按项目阶段渐进收口约束，支持新仓库从 Day-0 轻量草稿平滑演化至 L4 块级双链图谱（`P-08` §2）。
-- **只宣称并履行提醒义务**：核心只读管道仅产出客观 `Diagnostic` 与导航上下文（途中 `worktree` 零阻断免扰），退出码策略完全外置给 CLI 闭合模式与策略插件（`P-07` §4 方案 3）。
-- **已审定收口（2026-12-13）**：原空洞 `P04-PRINCIPLE-TRIM` 已复核清零——上述四条原则均未向 `@reactor/core` 偷渡上层业务假设，全部方法论弹性留于插件扩展点。
+> Language: **English** | [简体中文](../zh-CN/premises/P-04-philosophy.md)
+
+- **Minimal Core First, Plugins Later**: Establish the smallest viable deterministic loop first (`S-01` frozen substrate + `I-01` M1 fast-track state-machine linter), then layer exported AST contract filtering, slow-track semantic probes, declarative rule operators, and `Lean` formal verification strictly as optional plugins. ^b4e201
+
+- **Declare Unidirectionally, Query Bidirectionally**: Files declare outgoing edges only (combining `P-08` on-demand `^slug-id` block anchors with read-only `TODO(Doc#^slug-id)` source comments) without manual dual backlinks; reverse navigation and impact propagation are computed by tooling.
+
+- **Open to All `.md` Files, Scoped by Plugins**: The core substrate accepts every `.md` file in a repository while admission and extraction plugins tighten constraints progressively, letting Day-0 drafts evolve smoothly toward L4 block-anchored graphs (`P-08` §2).
+
+- **Claim and Fulfill Reminder Obligations Only**: The core read-only pipeline emits objective `Diagnostic` records and navigation context (non-blocking `exit 0` during in-flight `worktree` edits), delegating exit-code gating entirely to CLI closure modes and policy plugins (`P-07` §4 Option 3).
+
+- **Ratified Closure (2026-12-13)**: Former hole `P04-PRINCIPLE-TRIM` is verified closed — none of the four principles smuggle domain assumptions into `@reactor/core`, preserving full methodological flexibility at plugin seams.

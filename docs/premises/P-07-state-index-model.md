@@ -4,101 +4,74 @@ kind: premise
 subkind: model
 phase: exploring
 ---
-# P-07 · 双层状态机、Index 角色与三类关系的归属
+# P-07 · Coupled Dual-Layer State Machine, Index Role & Relation Ownership
 
-> **定位**：本前提把 2026-12-12 至 12-13 路线讨论的结论写成可审定的领域模型假设。
-> 它承接 `P-03` 北极星（自然语言编程 Linter 与动态状态机），消解“谁是 State、谁是 Index”的视角冲突。
-> 标注 `[事实]` 的条目有出处，标注 `[假设]` 的条目尚待证伪，全部保持 `phase: exploring`。
-> 只读参考源：前序原型 `agent-reactor` V1.2 文档中的 `Q-09`（`State = Code`、`Index = .md` 评测建模）、`Q-12`（行内类型化双链与 `^block-id`）、`Q-02`（issue 节点）与 `R-09`（Zettelkasten 原子寻址）。
+> Language: **English** | [简体中文](../zh-CN/premises/P-07-state-index-model.md)
 
-## 1. 基本模型：双层状态机与对话驱动的状态转移
+> **Scope**: Formalizes the domain model hypotheses ratified on 2026-12-12 and 2026-12-13, building on `P-03` to resolve the apparent tension between `State` and `Index`.
+> Entries marked `[Fact]` cite verified evidence; entries marked `[Hypothesis]` remain falsifiable under `phase: exploring`.
+> Historical lineage: predecessor `agent-reactor` V1.2 notes `Q-09` (`State = Code`, `Index = .md`), `Q-12` (inline typed links and `^block-id`), `Q-02` (issue nodes), and `R-09` (Zettelkasten atomic addressing).
 
-- **旧表述的视角冲突（2026-12-13 修正）**：初版 H1 沿用 V1.2 `Q-09` 评测公式，把代码称为唯一的 `State`、把文档仅称为代码的 `Index`。
-  在“未来程序员几乎只通过自然语言开发”（`P-03`）的前提下，这种单向命名会颠倒主次，误把代码当作人类直接维护的源头。
+## 1. Core Model: Dual-Layer State Machine & Session-Driven Transitions
 
-- `[假设 H1]` 系统同时存在自然语言状态（`doc` 集合 / 索引图）与可执行状态（`code` 与配置）两层耦合状态机，并在事件闭合边界通过外置双哈希水位线对账： ^4c19a0
-  1. **自然语言状态（Intentional State，载体为 `doc` 集合）**：人类与 Agent 直接感知、讨论和重构的主状态，同时覆盖所开发系统的对象描述、项目自身的自指元描述与节点生命周期。因其内部依靠多粒度双链图寻址与导航，它在结构上同时扮演**索引图（Index Graph）**。
-  2. **可执行状态（Executable State，载体为 `code` 与配置，对应 `S-01` 原语中的 `Node.kind: "state"`）**：Agent 依据 `doc` 状态与会话受控维护的机器可执行复述（`Q-01` 洞见 3），由编译器与测试提供客观检验。
+- **Resolving the Earlier Framing Conflict (2026-12-13)**: An early formulation inherited V1.2 `Q-09`'s evaluation shorthand that called code the sole `State` and documentation merely its `Index`.
+  Under `P-03`'s premise that future developers work primarily in natural language, treating code as the sole primary state inverts authorship priority.
 
-- **时态分工**：可执行状态 `code` 只有“现在时”，且无法自证设计动机、被否决方案与非功能硬约束。
-  自然语言状态 `doc` 横跨三个时态：记录过去（追溯与否决理由）、定义现在（契约与元规则）、规划未来（issue、todo、演进方向）。
-  这是 `doc` 不可被 `code` 替代的根本理由，也是 `P-08` 四种对应方式的来源。
+- `[Hypothesis H1]` A governed repository maintains two coupled state layers — **Natural-Language Intentional State** (`doc` corpus / index graph) and **Executable State** (`code` and configuration) — reconciled at event-closure boundaries via external dual-tree waterlines: ^4c19a0
+  1. **Natural-Language Intentional State (`doc` corpus)**: Primary state authored and refactored by humans and Agents across object behavior, self-referential governance rules, and node lifecycles, functioning structurally as an **Index Graph** via typed multi-granularity links.
+  2. **Executable State (`code` and configuration, mapped to `Node.kind: "state"` in `S-01`)**: Machine-executable, over-specified restatement (`Q-01` Insight 3) maintained by Agents against `doc` and verified objectively by compilers and test suites.
 
-- `[假设 H1b]` **会话（Session）是瞬态的状态转移算子，而非第三份状态存储**。
-  每次状态转移以 `(doc_t, code_t)` 与 Human-Agent 对话为输入，由 Agent 协同更新产出 `(doc_{t+1}, code_{t+1})`。
-  由于自然语言是非完备规范，会话中必然产生临时澄清或代码受阻引发的反向修正；若这些决定只改了 `code` 而未在同一次转移内回写 `doc`，会话结束即造成双层状态机失步。
-  **架构推论**：本修正无需改动 `@reactor/core` 的 `S-01` 原语（`kind: "state"` 仅作“非文档只读锚定文件”的物理标签），但将 Linter 的核心职责明确为检验状态转移前后的闭合性与一致性。
+- **Temporal Division of Labor**: Executable `code` exists strictly in the present tense and cannot self-justify design rationale, rejected alternatives, or non-functional invariants.
+  Natural-language `doc` spans past (superseded decisions and falsified trials), present (active contracts and meta-rules), and future (issues, todos, and roadmaps), grounding `P-08`'s four correspondence modes.
 
-## 2. 三类关系与各自的归属
+- `[Hypothesis H1b]` **A Session is a transient state-transition operator rather than a third persistent store**.
+  Each transition consumes `(doc_t, code_t)` plus human-agent dialogue to produce `(doc_{t+1}, code_{t+1})`.
+  Because natural language is underspecified, implementation often uncovers mid-session clarifications or course corrections; if those decisions mutate `code` without writing back to `doc` in the same transition, the dual-layer state machine drifts immediately upon session close.
 
-| 关系 | 典型例子 | 谁能可靠维护 | reactor 的职责 |
+## 2. Three Relation Families & Ownership Boundaries
+
+| Relation | Typical Examples | Reliable Maintainer | `reactor` Responsibility |
 | :--- | :--- | :--- | :--- |
-| **code ↔ code** | 调用、类型、导入 | 编译器、类型检查器、LSP、测试 | 不重复实现；至多借用导出符号信息，判断一次改动是否触及被锚定的接口外壳（对应 `Q-01` 的 AST 契约边界问题） |
-| **code ↔ doc** | spec 描述某个模块，todo 指向某个函数 | 只有写入时的作者（人或 Agent） | 提供写入时记录锚点的入口；事后用确定性 Git 共变检查维护已记录的锚点 |
-| **doc ↔ doc** | 依赖、引用、取代、提及 | 作者单向声明，工具转置 | 单向声明、双向查询；检查断链、孤岛与近重复；用同表示内的轻量 NLP 做非阻断建链推荐 |
+| **code ↔ code** | Calls, types, module imports | Compiler, typechecker, LSP, test suite | Do not reimplement; optionally consume exported symbol signatures later to filter benign internal refactors (`Q-01`) |
+| **code ↔ doc** | Spec restating a module, todo targeting a function | The human or Agent author at write time | Provide low-friction write-time anchor syntax and enforce deterministic Git co-change checks afterward |
+| **doc ↔ doc** | Basis dependency, citation, supersession, mention | Unidirectional author link transposed by tooling | Transpose outgoing links into bidirectional queries, check broken links/cycles, and surface non-blocking semantic coupling |
 
-- doc ↔ doc 关系在形态上就是 Zettelkasten 的双向链。
-  卢曼区分层级脉络、局部互指与跨主题桥接三类链接，数字工具把它们压扁成无差别 `[[WikiLink]]` 后容易退化为毛线球（V1.2 `R-09` §3）。
-  因此 doc ↔ doc 链接需要带类型，这一点在 `P-08` 展开。
+- Structurally, `doc ↔ doc` links mirror Zettelkasten hypertext networks.
+  Luhmann distinguished hierarchical outlines, local cross-references, and cross-cluster bridges; flattening all links into untyped `[[WikiLink]]` references degrades large vaults into an undifferentiated hairball (V1.2 `R-09` §3), motivating typed relations in `P-08`.
 
-## 3. code ↔ doc 关系只能在写入时捕获
+## 3. Why `code ↔ doc` Links Must Be Captured at Write Time
 
-- `[事实]` 本仓 `Q-01` 记录的 ArDoCo 实测：确定性路径锚点 F1 为 `0.0000`，BM25 宏平均 F1 为 `0.0854`，Late Chunking 提升到 `0.1345`。
-  同一批方法在 doc ↔ doc 检索上明显更好。
-  ContractNLI 余弦探针的 ROC-AUC 只有 `0.5990 / 0.6289`，说明双编码器分辨不出逻辑矛盾。
+- `[Fact]` Empirical baselines recorded in `Q-01` on `ArDoCo`: deterministic path matching scores `F1 = 0.0000`, `BM25` macro-F1 reaches `0.0854`, and `Late Chunking` reaches `0.1345` (`MRR = 0.2054`), far below intra-modal `doc ↔ doc` retrieval.
+  On `ContractNLI`, bi-encoder cosine probes score `ROC-AUC = 0.5990 / 0.6289`, confirming that embedding cosine similarity cannot adjudicate logical negation or exception clauses.
 
-- `[假设 H2]` 跨表示（自然语言 ↔ 代码）的关系一旦没有被记录，在轻量 NLP 的前提下几乎不可能事后找回。
-  上面的数据支持这一判断，但只覆盖一个基准，还不是定论。
+- `[Hypothesis H2]` Once a cross-modal (`doc ↔ code`) link goes unrecorded at write time, lightweight post-hoc NLP cannot recover it at gating precision without severe alarm fatigue.
 
-- `[假设 H3]` 关系上下文唯一确定存在的时刻，是状态转移正在发生的那次 Human-Agent 会话（即依据 `doc` 与对话修改 `code` 的那一刻）。
-  这一刻 Agent 同时持有 `doc` 状态、会话意图与 `code` 变更，记录成本最低、准确率最高；会话一旦结束，瞬态转移上下文即告消失。
+- `[Hypothesis H3]` Unified cross-modal context exists reliably only during the active human-agent session executing the transition, when intent, `doc` slice, and `code` diff coexist in working context.
 
-- **推论一：可靠的 code ↔ doc 锚点只能是写代码这一环节的副产品。**
-  事后的 lint 无法产生这类锚点，只能维护已经记下的锚点。
-  因此 Linter 在这类关系上有两项职责：在写入时机提醒作者在上下文仍统一时记录锚点，事后再用确定性检查维护已记录的锚点（`P-03` 北极星）。
+- **Corollary 1**: Reliable `code ↔ doc` anchors must be captured as a write-time byproduct while session context is still alive, then maintained deterministically by Git co-change checks.
 
-- **推论二：语义检索不投入 code ↔ doc 找回。**
-  它只用于同表示内部的 doc ↔ doc 建链推荐与近重复发现，这与 `Q-01` 洞见 2 的稀疏区高召回定位一致。
+- **Corollary 2**: Semantic retrieval should target intra-modal `doc ↔ doc` link discovery and near-duplicate detection rather than post-hoc `code ↔ doc` archaeology.
 
-## 4. 问题驱动的状态转移、双哈希追踪与事件边界同步
+## 4. Problem-Driven Transitions, Dual-Tree Digests & Event-Boundary Closure
 
-- **Day-0 相伴成长与双版本哈希水位线（2026-12-13 人类拍板）**：首期与 Demo 假设从项目 Day 0 起引入 reactor，使 `doc` 库与 `code` 库相伴成长（暂不考虑存量成熟仓库的冷启动回填），借归纳闭合确保跨表示关联不落入历史盲区（对齐 `P-06`）。
-  系统对 `doc` 状态与 `code` 状态分别维护独立的提交/快照版本哈希 `(H_doc, H_code)`（含全局子树摘要与局部锚定块对摘要），并在外置账本记录最近一次闭合对账的水位线 `(base_doc, base_code)`。
-  对比当前 `(H_doc, H_code)` 与水位线的二维偏序，即可零模型确定性判别四种演化态：稳态对齐、`doc` 领先（待演进差集）、`code` 领先（试错超前）与双侧并发演进。
+- **Day-0 Co-Evolution & Dual-Tree Waterlines (Ratified 2026-12-13)**: Assuming `reactor` is present from Day 0 (`P-06`), the external ledger records `(base_doc, base_code)` waterlines alongside per-edge digests so comparing current `(H_doc, H_code)` deterministically classifies steady alignment, `doc` ahead, `code` ahead, and concurrent modification without ML models.
 
-- **问题驱动入口与相态分流（2026-12-13 人类确认，基线 C）**：状态转移执行前原则上都有显式问题锚点——外部反馈的 `issue` 或项目内生的 `todo` / `[?...]` 标记；单次会话内当场闭环的顺手微修正可视为会话级隐式微工单（防建单官僚摩擦），跨会话遗留则必须显式落盘。
-  实际求解过程是沿既有双链与锚点“按图索骥 → 交织试错 → 写回 `code` 与 `doc`”：探索区（`chaos/exploring`）允许途中 `code` 先行试错，固化契约区（`stone/lattice`）要求契约变更严格同步，自指元规则与日常业务转移分频演进。
+- **Problem-Driven Entry & Phase Routing (Baseline C)**: Non-trivial transitions start from an explicit `issue` or inline `- [ ]` task (`plans`), allowing free `code`-first experimentation in `chaos/exploring` while enforcing strict contract synchronization on `stone/lattice` slices.
 
-- **三向事件边界同步表（2026-12-13 人类确认持久化）**：求解中途强制每步单向同步会打断试错，按固定日历或提交数做“周期性对账”则会错过会话存活窗口而退化为跨表示考古（§3 H3）。
-  真正的同步“周期”绑定在**问题单元闭合边界**（针对 `code ↔ doc`）与**图谱结构阈值/相态跃迁边界**（针对 `doc ↔ doc` 慢轨代谢）：
+- **Three-Way Event-Boundary Synchronization Table**: Synchronization binds to **problem-closure boundaries** (`code ↔ doc`) and **structural/phase transitions** (`doc ↔ doc`) rather than wall-clock schedules:
 
-| 同步方向 | 触发时机（事件边界） | 闭合要求与 Linter 动作 |
+| Direction | Event-Boundary Trigger | Closure Requirement & Linter Action |
 | :--- | :--- | :--- |
-| **doc → code** | ① **问题立项**：新增或激活指向代码的 `issue` / `todo`（`plans`）；② **契约变更**：修改已锚定代码的 `doc` 契约块（`restates/constrains`） | ① 识别为合法的“已知待演进差集（`H_doc` 领先）”，求解中途不报错并作导航入口；② 在当前会话或任务闭合前必须二选一：同步改完受波及 `code`，或显式留下指向目标 `code` 的 `todo/issue` 挂账 |
-| **code → doc** | ① **破壳变更**：`code` 改动触及导出签名、配置、CLI 表面或被锚定契约块；② **假设证伪**：实现撞墙证实原 `doc` 方案不可行；③ **工单交账**：`issue/todo` 从 `in_progress → done` | 求解途中（`H_code` 领先且 `in_progress`）缓冲免扰，纯内部重构零回写；**必须在问题闭合、会话上下文仍存活时完成回写**——更新契约复述、记下否决理由、将 `plans` 边转为 `restates` 或归档、补齐新模块锚点并推进 `(base_doc, base_code)` |
-| **doc → doc** | ① **强契约快轨级联**：强契约边（`depends_on` / `basis::`）上游块发生修改；② **语义与拓扑慢轨代谢**：节点准备升格 `stone`，或孤岛块、跨文档高相似未连边、`- [x]` 碎屑超结构阈值 | ① 即时 `<1s` 将直连一跳下游标为 `stale`（**一跳闭合、二跳及远端挂 `stale/todo`**，切断级联雪崩）；② 同表示不依赖写代码瞬态上下文，异步触发专门的重构代谢会话（合并去重、补跨簇双链、归档清理） |
+| **doc → code** | (1) Opening an `issue` / `todo` (`plans`) targeting code; (2) Editing an anchored `doc` contract block | Non-blocking navigation state in-flight (`H_doc` ahead); before closing, either update the target `code` or record an explicit `plans` task |
+| **code → doc** | (1) Modifying exported/anchored code contracts; (2) Implementation falsifying a `doc` design; (3) Flipping `todo/issue` to `done` | Non-blocking during in-flight `worktree` edits; at closure, update the `doc` statement, convert `plans` to `anchors`, and advance `(base_doc, base_code)` |
+| **doc → doc** | (1) Editing an upstream `basis` block; (2) Preparing `stone` promotion or slow-track graph maintenance | Mark direct 1-hop `basis` dependents `stale` in `<1s` (damping multi-hop avalanches); run slow-track duplicate/orphan maintenance asynchronously |
 
-- **无状态 CLI 的闭合检查点识别（2026-12-13 人类拍板：方案 3 双轨组合）**：为在不破坏无状态 CLI 底板（`P-05`）的前提下区分“途中免扰”与“闭合对账”，联合采用 **Git 状态/Diff 信号自动判定** 与 **CLI 显式 `--close` 模式**。
-  扫描未暂存工作区（`worktree`）默认视为途中模式；当扫描 `--staged` / 提交边界，或在 Git Diff 中检出 `- [ ] → - [x]`、`issue state → done` 时，自动激活对应问题子图的闭合对账。
-  同时 CLI 暴露显式 `--close` 模式挂载于 Agent Harness 会话收尾协议与 Git Hook，兜底拦截未建 `todo` 却直接裸改契约代码溜走的行为（更深层的防摩擦与防雪崩规则抽象在 `Q-02` 保持开放追踪）。
-- **物理存储分层与捕获入口分工（2026-12-13 人类拍板）**：`doc ↔ doc` 与 `doc ↔ code` 语义链接作为热路径可读事实，直接以兼容 Obsidian / 标准 Markdown 的行内链接写入 `.md` 正文（单次 `read` 语义自足）；双版本同步水位线 `(base_doc, base_code)` 与锚定块摘要属纯机器对账数据，统一外置至 `.reactor/` 状态文件（不污染正文 Token）。
-  入口职责保持无状态解耦：`reactor-ts` CLI 提供确定性检查与水位线更新原语（如 `check [--close]` 与同步对账命令），Agent Harness（Skill / Turn-end Hook / Git Hook）仅负责在问题闭合时机调用并在会话写回时落盘链接。
+- **Stateless CLI Closure Detection (Option 3)**: Bare `check` on an unstaged `worktree` defaults to non-blocking `in-flight` mode (`exit 0`), whereas `--staged`, `--close`, or Git Diff `- [ ] → - [x]` / `state → done` flips activate `close` mode (`S-02` §4).
 
-## 5. 否决的方向
+- **Storage Split**: Human-readable semantic edges live inline inside `.md` prose, while machine waterlines `(base_doc, base_code)` and single-line digests live externally in `.reactor/ledger.toml`.
 
-- **否决以“事后挖掘 code ↔ doc 关系”作为主路径。**
-  依据见 §3；低精度的挖掘结果会直接造成警报疲劳，重演 `P-02` 第 3 条痛点。
-- **否决脱离任务边界的固定时钟“周期性对账”（针对 `code ↔ doc`）。**
-  等任务会话关闭后再按周或按固定提交数回头补文档，跨模态上下文已经丢失，必然退化为低精度事后考古或形式化应付。
-- **否决“由 LLM 直接执行自然语言”式的 runtime。**
-  这种形态把 Index 变成一次性提示词，丢掉了 State 的确定性与 Index 的可审定性。
-  它还会让现有的图、锚点与诊断资产失去用处，并与大量现成 Agent 框架正面重叠。
-- **否决由 reactor 自行分析 code ↔ code。**
-  编译器已经可靠解决这类关系，重复实现只会扩大核心，违背 `P-04` 的极简核心原则。
+## 5. Rejected Directions & Ratified Closures
 
-## 6. 已审定收口记录（零开放空洞，保持 `exploring` 待统一升 `stone`）
+- **Rejected**: Post-hoc NLP mining of `code ↔ doc` anchors as a primary mechanism (§3), fixed wall-clock reconciliation detached from session closure, direct LLM execution of prose as a runtime, and reimplementing `code ↔ code` static analysis inside `reactor`.
 
-- **已决（2026-12-13）**：原空洞 `P07-RUNTIME-DEFINITION` 已由人类回答。项目形态是自然语言编程的 Linter，不是编译器式的 runtime，已写入 `P-03` 北极星。
-- **已决（2026-12-13）**：原空洞 `P07-TRANSITION-CLOSURE` 已由人类确认基线方向。采用“相态分流 + 自指分频（方案 C）”与“问题驱动（`issue/todo`）按图索骥求解写回”模型，否决死板单向同步与固定时钟周期（已写入 §4、§5）。
-- **已决（2026-12-13）**：原空洞 `P07-SYNC-TRIGGERS` 已由人类拍板持久化。确立 Day-0 相伴成长与 `(H_doc, H_code)` 双版本哈希水位线，确认 1/2/3 三向事件边界同步表，并选定方案 3（Git Diff 状态跃迁自动判定 + CLI `--close` 显式模式组合）识别闭合检查点（见 §4）；防摩擦爆炸与防级联雪崩的规则抽象与形式化边界在 `Q-02` 保持开放。
-- **已决（2026-12-13）**：原空洞 `P07-ANCHOR-STORE` 与 `P07-CAPTURE-ENTRY` 已由人类敲定。语义锚点边写入 `.md` 正文，`(base_doc, base_code)` 双哈希水位线与块摘要外置至 `.reactor/` 账本；由 `reactor-ts` CLI 提供无状态检查/同步命令，由 Agent Harness 控制闭合触发时机（见 §4）。
+- **Ratified Closures (2026-12-13)**: Former holes `P07-RUNTIME-DEFINITION`, `P07-TRANSITION-CLOSURE`, `P07-SYNC-TRIGGERS`, `P07-ANCHOR-STORE`, and `P07-CAPTURE-ENTRY` are all resolved and incorporated into §§1–5 above.

@@ -4,10 +4,16 @@ kind: premise
 subkind: pain
 phase: exploring
 ---
-# P-02 · 观察到的核心痛点
+# P-02 · Observed Core Pain Points
 
-- 随着代码与配置持续改动，指向它们的 `.md` 文档容易过时或锚点失效，人工难以持续察觉；且文件级粗粒度绑定会造成“改一句话整篇下游陪绑失步”的噪音（详见 `P-08` §3）。
-- 驱动改动的会话上下文是瞬态易失的：跨表示（自然语言 ↔ 代码）的因果关系若未在上下文仍存活的闭合时刻记录，事后仅靠轻量 NLP 几乎无法找回（详见 `P-07` §3）。
-- 随着 `.md` 文件数量增加，跨文档的断链、隐式重复与陈述冲突逐渐累积，仅靠提示词约束 Agent 难以长期稳定维护。
-- 过重的刚性门禁与无阻尼的多跳传播会分别引发“协作摩擦爆炸”与“级联雪崩”，甚至诱发“只消除告警、不更新实质内容”的形式化应付（深层防线见 `Q-02`）。
-- **已审定收口（2026-12-13）**：原空洞 `P02-PAIN-BOUNDARY` 已收口——上述四条（跨层失步与粗粒度陪绑、跨表示事后不可逆、同层文档网熵增漂移、摩擦爆炸与级联雪崩张力）完整覆盖首期与长期演进痛点边界。
+> Language: **English** | [简体中文](../zh-CN/premises/P-02-pain.md)
+
+- As code and configuration evolve continuously, `.md` documents referencing them silently go stale, while coarse whole-file dependency tracking causes a single-sentence edit to trigger false-positive staleness across every downstream consumer (see `P-08` §3).
+
+- Conversational session context is transient: when cross-modal causal links (natural language ↔ code) are not recorded while the authoring session is still alive, lightweight post-hoc NLP recovery fails to reconstruct them reliably (see `P-07` §3).
+
+- As the number of `.md` files grows, broken links, unlinked near-duplicate notes, and conflicting statements accumulate across documents faster than prompt instructions alone can restrain.
+
+- Overly rigid blocking gates and undamped multi-hop invalidation trigger **friction explosion** and **cascade avalanches**, encouraging superficial alarm-clearing without substantive content updates (see `Q-02`).
+
+- **Ratified Closure (2026-12-13)**: Former open hole `P02-PAIN-BOUNDARY` is closed — these four failure modes (cross-layer drift with coarse invalidation, irreversible cross-modal context loss, intra-document graph entropy, and friction-vs-avalanche tension) bound both M1 and long-term evolution.
