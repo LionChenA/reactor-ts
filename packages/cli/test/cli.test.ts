@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
+  REPO_ROOT,
   cleanupTempDirs,
   makeFixture,
   makeGitFixture,
@@ -62,8 +64,23 @@ test.each([
     expect(stderr).toBe("");
     expect(exitCode).toBe(0);
     for (const cmd of ["init", "status", "inspect", "check", "sync"]) expect(stdout).toContain(cmd);
+    expect(stdout).toContain(".reactor/SKILL.md");
+    expect(stdout).toContain("-v|--version");
   },
 );
+
+test.each([
+  { argv: ["--version"] },
+  { argv: ["-v"] },
+  { argv: ["check", "--version"] },
+  { argv: ["--version", "inspect"] },
+])("version flag $argv exits 0 and matches @reactor/cli package.json version", async ({ argv }) => {
+  const pkg = parseJsonObj(readFileSync(join(REPO_ROOT, "packages", "cli", "package.json"), "utf8"));
+  const { exitCode, stdout, stderr } = await runCli(argv);
+  expect(stderr).toBe("");
+  expect(exitCode).toBe(0);
+  expect(stdout.trim()).toBe(String(pkg["version"]));
+});
 
 test("--source git --rev HEAD reads committed snapshot and renders 16-hex digests", async () => {
   const root = await makeGitFixture({ "docs/a.md": GOVERNED });

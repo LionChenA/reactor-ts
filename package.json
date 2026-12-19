@@ -1,6 +1,13 @@
 {
   "name": "reactor-ts",
+  "version": "0.1.0",
   "private": true,
+  "description": "Deterministic state-machine linter for natural-language programming and human-agent co-evolution.",
+  "license": "MIT",
+  "repository": "github:LionChenA/reactor-ts",
+  "engines": {
+    "bun": ">=1.4.5"
+  },
   "type": "module",
   "workspaces": [
     "packages/*"

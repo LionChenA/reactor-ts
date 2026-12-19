@@ -1,11 +1,14 @@
 import { ReactorConfigError, type GitTarget, type M1OutputFormat } from "@reactor/builtins";
 import type { StageName } from "@reactor/core";
 
+export const CLI_VERSION = "0.1.0";
+
 export type CliCommand = "init" | "status" | "inspect" | "check" | "sync";
 
 export interface CliArgs {
   readonly command: CliCommand;
   readonly help: boolean;
+  readonly version: boolean;
   readonly root: string;
   readonly format: M1OutputFormat;
   readonly source?: "git" | "fs";
@@ -43,13 +46,13 @@ export const CLI_USAGE = [
   "Usage: reactor <command> [options]",
   "",
   "Commands:",
-  "  init [--force]                      Initialize reactor.toml, .reactor/ledger.toml, and SKILL.md",
+  "  init [--force]                      Initialize reactor.toml, .reactor/ledger.toml, and .reactor/SKILL.md",
   "  status                              Show tree waterlines, phases, open plans, and pending reviews",
   "  inspect <uri|uri#^slug-id>          Inspect inbound/outbound edges and sync state for a target",
   "  check [--staged|--close] [--strict] Run deterministic checks (bare check on worktree exits 0)",
   "  sync <target...|--reviewed>         Advance .reactor/ledger.toml waterlines for reviewed targets",
   "",
-  "Common options: --root <dir>  --format human|toon|json  --source git|fs  -h|--help",
+  "Common options: --root <dir>  --format human|toon|json  --source git|fs  -h|--help  -v|--version",
 ].join("\n");
 
 export function parseCliArgs(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): CliArgs {
@@ -57,7 +60,7 @@ export function parseCliArgs(argv: readonly string[], env: Readonly<Record<strin
   const first = argv[0];
   const command: CliCommand = first !== undefined && !first.startsWith("-") ? (i = 1, pickOne(first, CMDS, `unknown command: ${first}`)) : "check";
   let root = process.cwd(), format: M1OutputFormat = env["REACTOR_AGENT"] === "1" ? "toon" : "human";
-  let help = false, source: "git" | "fs" | undefined, force = false, reviewed = false, target: "worktree" | "staged" | undefined;
+  let help = false, version = false, source: "git" | "fs" | undefined, force = false, reviewed = false, target: "worktree" | "staged" | undefined;
   let rev: string | undefined, base: GitTarget | undefined, history: number | undefined;
   let mode: "frontmatter" | "glob" | "either" | undefined, noWhitelist = false, includeState = true;
   let close = false, staged = false, strict = false, upTo: "snapshot" | StageName | undefined;
@@ -69,12 +72,13 @@ export function parseCliArgs(argv: readonly string[], env: Readonly<Record<strin
     const tok = argv[i] ?? "";
     i += 1;
     if (!tok.startsWith("-")) {
-      if (!help && command !== "inspect" && command !== "sync") cfgErr(`unexpected positional argument: ${tok}`);
+      if (!help && !version && command !== "inspect" && command !== "sync") cfgErr(`unexpected positional argument: ${tok}`);
       targets.push(tok);
       continue;
     }
     switch (tok) {
       case "--help": case "-h": help = true; break;
+      case "--version": case "-v": version = true; break;
       case "--root": root = next("--root"); break;
       case "--format": format = pickOne(next("--format"), FMTS, "--format requires human|text|toon|json"); break;
       case "--source":
@@ -100,7 +104,7 @@ export function parseCliArgs(argv: readonly string[], env: Readonly<Record<strin
       default: cfgErr(`unknown flag: ${tok}`);
     }
   }
-  if (!help) {
+  if (!help && !version) {
     if (command === "inspect" && targets.length !== 1) cfgErr("inspect requires exactly one <uri|uri#^slug-id> target");
     if (command === "sync" && ((reviewed && targets.length > 0) || (!reviewed && targets.length === 0))) cfgErr("sync requires target arguments or --reviewed");
     if (source === "fs") {
@@ -111,7 +115,7 @@ export function parseCliArgs(argv: readonly string[], env: Readonly<Record<strin
     if (rev !== undefined && (target !== undefined || staged)) cfgErr("--rev and --target/--staged are mutually exclusive");
   }
   return {
-    command, help, root, format, ...(source !== undefined ? { source } : {}), force, targets, reviewed,
+    command, help, version, root, format, ...(source !== undefined ? { source } : {}), force, targets, reviewed,
     ...(target !== undefined ? { target } : {}), ...(rev !== undefined ? { rev } : {}), ...(base !== undefined ? { base } : {}),
     ...(history !== undefined ? { history } : {}), ...(mode !== undefined ? { mode } : {}), globs, noWhitelist, includeState,
     docExts, close, staged, strict, ...(upTo !== undefined ? { upTo } : {}),

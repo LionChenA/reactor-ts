@@ -55,7 +55,7 @@ phase: exploring
 ## 4. 按闭环需求定制的极简 CLI 表面（五子命令）
 
 所有子命令支持人类可读默认视图与 `REACTOR_AGENT=1` / `--format toon|json` 紧凑机器视图。
-CLI 顶层入口经 `parseCliArgs` 解析参数后短路打印 `--help` 用法或分发 `init / status / inspect / check / sync` 五子命令，捕获异常时经 `unwrapError` 解包并映射 `process.exitCode` 为 `2`（`ReactorConfigError`）、`3`（`ReactorInputError`）或 `1` [anchors:: [cliEntry](cli/index.ts#L195-L214)] ^s02a03
+CLI 顶层入口经 `parseCliArgs` 解析参数后短路打印 `--help`（`CLI_USAGE`）或 `--version`（`CLI_VERSION`），否则分发 `init / status / inspect / check / sync` 五子命令（含 `assertNever` 兜底），捕获异常时经 `unwrapError` 解包输出 `reactor: <message>` 并映射 `process.exitCode` 为 `2`（`ReactorConfigError`）、`3`（`ReactorInputError`）或 `1` [anchors:: [cliEntry](cli/index.ts#L195-L216)] ^s02a03
 
 1. `reactor init`：初始化 `reactor.toml`、`.reactor/ledger.toml` 空水位线与 Agent `SKILL.md` 闭合审校协议（`exit 0`）。
 

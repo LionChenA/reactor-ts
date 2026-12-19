@@ -11,7 +11,7 @@ import {
   formatCommandPayload, ReactorConfigError, runGit, useM1Preset,
   type GitTarget, type M1InspectBlock, type M1InspectEdge, type WorkspaceLedgerEval,
 } from "@reactor/builtins";
-import { CLI_USAGE, parseCliArgs, type CliArgs } from "./args";
+import { CLI_USAGE, CLI_VERSION, parseCliArgs, type CliArgs } from "./args";
 
 interface M1Services {
   readonly doc: Services["doc"]; readonly graph: Services["graph"];
@@ -196,6 +196,8 @@ try {
   const args = parseCliArgs(Bun.argv.slice(2), process.env);
   if (args.help) {
     console.log(CLI_USAGE);
+  } else if (args.version) {
+    console.log(CLI_VERSION);
   } else {
     switch (args.command) {
       case "init": runInit(args); break;

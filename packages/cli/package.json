@@ -1,6 +1,17 @@
 {
   "name": "@reactor/cli",
   "version": "0.1.0",
+  "private": true,
+  "description": "Five-command stateless CLI for the reactor-ts state-machine linter.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "github:LionChenA/reactor-ts",
+    "directory": "packages/cli"
+  },
+  "engines": {
+    "bun": ">=1.4.5"
+  },
   "type": "module",
   "bin": { "reactor": "./src/index.ts" },
   "exports": { ".": "./src/index.ts" },

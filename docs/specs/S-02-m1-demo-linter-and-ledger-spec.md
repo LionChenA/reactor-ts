@@ -51,7 +51,7 @@ Simultaneous mutations (`Δdoc ∧ Δcode`) prove syntactic co-modification rath
 ## 4. Minimal Five-Command CLI Surface
 
 All subcommands render human output by default and compact machine output under `REACTOR_AGENT=1` (`toon`) or `--format toon|json`.
-The top-level CLI entry parses arguments via `parseCliArgs`, short-circuits `--help` to print `CLI_USAGE` or dispatches `init / status / inspect / check / sync` (with `assertNever` fallback), and on errors unwraps via `unwrapError`, writes `reactor: <message>` to `console.error`, and maps `process.exitCode` to `2` (`ReactorConfigError`), `3` (`ReactorInputError`), or `1` [anchors:: [cliEntry](cli/index.ts#L195-L214)] ^s02a03
+The top-level CLI entry parses arguments via `parseCliArgs`, short-circuits `--help` (`CLI_USAGE`) and `--version` (`CLI_VERSION`) or dispatches `init / status / inspect / check / sync` (with `assertNever` fallback), and on errors unwraps via `unwrapError`, writes `reactor: <message>` to `console.error`, and maps `process.exitCode` to `2` (`ReactorConfigError`), `3` (`ReactorInputError`), or `1` [anchors:: [cliEntry](cli/index.ts#L195-L216)] ^s02a03
 
 1. `reactor init [--force]`: Provisions `reactor.toml`, `.reactor/ledger.toml`, and `.reactor/SKILL.md` (`exit 0`).
 
