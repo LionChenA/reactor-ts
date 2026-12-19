@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["bun"],
+    "baseUrl": ".",
+    "paths": {
+      "@reactor/core": ["packages/core/src/index.ts"],
+      "@reactor/builtins": ["packages/builtins/src/index.ts"]
+    }
+  },
+  "include": ["packages/*/test/**/*.ts"]
+}

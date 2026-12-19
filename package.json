@@ -1,0 +1,26 @@
+{
+  "name": "reactor-ts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic state-machine linter for natural-language programming and human-agent co-evolution.",
+  "license": "MIT",
+  "repository": "github:LionChenA/reactor-ts",
+  "engines": {
+    "bun": ">=1.4.5"
+  },
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p packages/core/tsconfig.json --noEmit && tsc -p packages/builtins/tsconfig.json --noEmit && tsc -p packages/cli/tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "bun test",
+    "build:cli": "bun build packages/cli/src/index.ts --compile --outfile dist/reactor",
+    "check:reactor": "bun packages/cli/src/index.ts check --close"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "packageManager": "bun@1.4.5"
+}
