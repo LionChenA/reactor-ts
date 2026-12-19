@@ -22,7 +22,7 @@ const LINE_RANGE_RE = /^L(\d+)(?:-L?(\d+))?$/;
 const HUNK_HEAD_RE = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/;
 
 const DEFAULT_REACTOR_TOML =
-  'version = 1\n\n[workspace]\ndoc_extensions = [".md"]\nignore_dirs = [".git", "node_modules", "target", "dist", "archive", ".wayfinder", ".omo"]\n\n' +
+  'version = 1\n\n[workspace]\ndoc_extensions = [".md"]\nignore_dirs = [".git", "node_modules", "target", "dist", "archive"]\n\n' +
   '[vocab]\nphases = ["chaos", "exploring", "lattice", "stone", "archived"]\nkinds = []\nsubkinds = []\n\n' +
   "[cohesion]\nenabled = false\n";
 

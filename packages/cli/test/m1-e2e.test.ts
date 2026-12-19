@@ -204,10 +204,13 @@ test("E2E-6a: 30-doc 60-edge offline check finishes <1s and exit codes 1/2/3 hol
   expect((await runCli(["status", "--source", "git", "--root", plainTmp])).exitCode).toBe(3);
 });
 
-test("E2E-6b: init SKILL.md matches shipped skill, and compiled binary status exits 0", async () => {
+test("E2E-6b: init templates stay clean, SKILL.md matches shipped skill, and compiled binary runs", async () => {
   const docB = "---\nreactor: true\nphase: lattice\n---\nSibling governed contract note.\n";
   const root = await makeGitFixture({ "docs/spec.md": SPEC_AUTH_V1, "docs/other.md": docB, "src/auth.ts": AUTH_CODE_V1 });
   expect((await runCli(["init", "--root", root])).exitCode).toBe(0);
+  const initToml = readFileSync(join(root, "reactor.toml"), "utf8");
+  expect(initToml).not.toContain(".wayfinder");
+  expect(initToml).not.toContain(".omo");
   expect(readFileSync(join(root, ".reactor", "SKILL.md"), "utf8")).toBe(
     readFileSync(join(REPO_ROOT, "skills", "reactor-ts", "SKILL.md"), "utf8"),
   );
@@ -217,6 +220,10 @@ test("E2E-6b: init SKILL.md matches shipped skill, and compiled binary status ex
   const build = await runExe(["bun", "build", "--compile", CLI_ENTRY, "--outfile", binPath]);
   expect(build.exitCode).toBe(0);
   expect(existsSync(binPath)).toBe(true);
+
+  const binVer = await runExe([binPath, "--version"]);
+  expect(binVer.exitCode).toBe(0);
+  expect(binVer.stdout.trim()).toBe("0.1.0");
 
   const binStatus = await runExe([binPath, "status", "--root", root], { REACTOR_AGENT: "1" });
   expect(binStatus.exitCode).toBe(0);
