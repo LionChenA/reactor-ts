@@ -3,8 +3,8 @@ reactor: true
 kind: research
 phase: stone
 observed_at: "2026-11-27"
-method: "直读核验 O'Reilly 微内核架构章节、Eclipse 官方插件架构原典、Koishi 官方设计与服务文档、cordis-v3-plugin-dev 审计清单及 Cordis 预印本"
-scope: "微内核与全插件驱动开发范式、可扩展契约与惰性激活、时空可组合性与可逆副作用机制，以及 Core 底板与插件分层设计指引"
+method: "Primary source review of O'Reilly Microkernel Architecture chapters, Eclipse Plug-in Architecture notes, Koishi disposable/service documentation, cordis-v3-plugin-dev audit checklist, and the Cordis preprint"
+scope: "Microkernel and plugin-driven architecture principles, extension-point contracts and lazy activation, spatiotemporal composability with reversible effects, and Core-vs-Plugin design guardrails"
 sources:
   - "https://www.oreilly.com/library/view/software-architecture-patterns/9781098134280/ch04.html"
   - "https://www.oreilly.com/library/view/fundamentals-of-software/9781492043447/ch12.html"
@@ -15,52 +15,54 @@ sources:
   - "https://github.com/koishijs/skills/blob/master/skills/cordis-v3-plugin-dev/SKILL.md"
   - "https://arxiv.org/abs/2608.25512"
 ---
-# R-02 · 插件驱动微内核范式与 Core / Plugin 设计参考指南
+# R-02 · Plugin-Driven Microkernel Paradigm & Core / Plugin Design Guide
 
-> 长期架构参考：汇总微内核（Microkernel）与 Cordis 时空可组合范式的一手权威文献，提炼适用于 `reactor-ts` 极简核心与未来插件生态的设计原则与审计清单。
+> Language: **English** | [简体中文](../zh-CN/research/R-02-plugin-driven-microkernel-paradigm.md)
 
-## 1. 一手范式原典与核心洞见
+> Architectural reference synthesizing primary literature on microkernel systems and Cordis spatiotemporal composability into concrete design rules and review checklists for `reactor-ts`.
 
-| 来源 | 核心概念与机制 | 对 `reactor-ts` 的直接指导 |
+## 1. Primary Literature & Architectural Takeaways
+
+| Source | Core Mechanism | Direct Implication for `reactor-ts` |
 | :--- | :--- | :--- |
-| **Mark Richards**, *Microkernel Architecture*（*Software Architecture Patterns* Ch. 4 / *Fundamentals of Software Architecture* Ch. 12） | 系统劈为极薄 **Core System**（仅承载最小主流程协调与共享契约）与高度解耦的 **Plug-in Components** | 核心不背业务规则；所有领域功能、规则、渲染与策略平等挂接在核心之外 |
-| **Erich Gamma & Kent Beck**, *Contributing to Eclipse*；Eclipse 官方 *Plug-in Architecture* | **Everything is a Contribution（一切皆贡献）**；通过 **Extension-Point Contract（扩展点契约，插座/插线板隐喻）**明确宿主与扩展方双向义务，并对回调对象实施 **Lazy Activation（惰性激活）** | 连图索引、指纹账本与显式白名单也不享内核特权；插件挂载期仅做微秒级接线，重 I/O 推迟到阶段调用时执行 |
-| **Koishi 官方指南**, *可逆的插件系统* & *服务与依赖* | 区分**逻辑 / 时间 / 空间**三维可组合性；Context 即“插座”、副作用即“插头”；服务通过 TypeScript **Declaration Merging** 提供强类型访问，且 `Service` 方法内 `this.ctx` 指向调用方上下文以自动回收调用副作用；**严禁用 `if (ctx.svc)` 临时探测替代声明式 `inject`** | 明确“仅靠框架本身无法在语言层防死全局变量绕过”，必须以工程纪律强制一切副作用走 `ctx.effect()`、一切依赖走显式 `inject`；纯类型引用使用 `import {}` 避免引入运行期强耦合 |
-| **Koishi 官方 Agent 指南**, `cordis-v3-plugin-dev/SKILL.md` | 给出覆盖结构、服务依赖、可逆生命周期与资源管理的完整插件审计清单（**注意**：该文面向 v3 `ctx.plugin()`，落到本项目 `cordis@4.0.0-rc.14` 须改用 `ctx.use()` 并避开 `R-01` 实测的三处 v4 边缘） | 直接复用其生命周期与资源泄漏自检条目作为本项目插件 Review 基准 |
-| **Shi, Zhang & Cui**, *Spatiotemporal Composability*（`arXiv:2608.25512`，**preprint，未经同行评审**） | 形式化给出可逆回收、空间依赖保序与无环合流性条件，并诚实指出**隐式共享状态独立性**与**已发副作用的语义补偿**超出纯确定性容器证明边界 | 揭示“确定性插件容器 + 语义 Linter 插件”分层互补的理论依据 |
+| **Mark Richards**, *Microkernel Architecture* (*Software Architecture Patterns* Ch. 4; *Fundamentals of Software Architecture* Ch. 12) | Separates a minimal **Core System** (pipeline coordination and shared data contracts only) from decoupled **Plug-in Components** | Keep all domain rules, linters, renderers, and exit policies out of `@reactor/core` |
+| **Erich Gamma & Kent Beck**, *Contributing to Eclipse*; Eclipse *Plug-in Architecture* | **Everything is a Contribution**; explicit **Extension-Point Contracts** paired with **Lazy Activation** | Even graph indexing, ledgers, and whitelists hold zero kernel privilege; `apply()` wires hooks in microseconds and defers heavy I/O to execution |
+| **Koishi Official Guides**, *Disposable Plugin System* & *Services and Dependencies* | Distinguishes logical, temporal, and spatial composability; services use TypeScript **Declaration Merging** and explicit `inject` rather than ad-hoc `if (ctx.svc)` probing | Enforce `ctx.effect()` for every side effect and explicit `inject` for every service dependency |
+| **Koishi Agent Skill**, `cordis-v3-plugin-dev/SKILL.md` | Lifecycle and resource-leak audit checklist (adapted from v3 `ctx.plugin()` to v4 `ctx.use()` plus `R-01`'s three v4 guards) | Reuse its teardown and effect-disposal audit items during plugin code review |
+| **Shi, Zhang & Cui**, *Spatiotemporal Composability* (`arXiv:2608.25512`, un-refereed preprint) | Formalizes reversible disposal, dependency ordering, and acyclic confluence while noting implicit shared state lies outside container proofs | Grounds the complementarity between a deterministic plugin container and a state-machine linter |
 
-## 2. 全插件化范式的 4 大反模式与防线
+## 2. Four Plugin Anti-Patterns & Defenses
 
-1. **核心膨胀（Core Bloat）**：一旦为了省事把某种特定文档语法、阶段本体或退出码逻辑写进底板，微内核就会退化回重单体。**防线**：只有至少两个独立插件必须借助它互通的纯数据类型才允许进入底板。
+1. **Core Bloat**: Baking specific Markdown syntax, phase enums, or exit codes into `@reactor/core` turns the microkernel back into a monolith; only pure data types shared across at least two independent plugins may enter `@reactor/core`.
 
-2. **过度切碎与依赖蛛网（Plugin Sprawl）**：把十几行内部辅助逻辑也拆成独立插件，导致启动链路晦涩难查。**防线**：按正交能力边界拆插件，禁止业务插件之间直接 `import` 内部实现（只靠底板数据原语或显式 `Service` 接口协作）。
+2. **Plugin Sprawl**: Splitting trivial 10-line internal helpers into separate plugins obscures boot topology; partition plugins along orthogonal capability boundaries and forbid cross-plugin internal file imports.
 
-3. **事件泥潭（Event Spaghetti）**：插件间靠全局无序广播事件互相触发，导致同一命令的执行顺序不可预测。**防线**：控制流由核心定义清晰有序的**阶段插座（Stage Slots）**驱动，服务调用走显式 `inject`。
+3. **Event Spaghetti**: Triggering pipeline logic via unordered global event broadcasts makes execution non-deterministic; drive data flow strictly through ordered **Stage Slots** (`filter → extract → analyze`) and explicit `inject` services.
 
-4. **不可逆泄漏（Effect Leak）**：绕过 `ctx` 写入模块全局变量、启动未登记清理的子进程或句柄，破坏隔离域与多次运行的路径无关性。**防线**：所有外部资源与回调注册必须成对登记可逆清理器，并接受重复加载/卸载验证。
+4. **Effect Leak**: Mutating module globals or spawning child processes/hooks without `ctx.effect()` teardown breaks `isolate()` and multi-run idempotency; every registration and external handle must return a reversible `Cleanup`.
 
-## 3. `Core` 与 `Plugin` 的分层设计指引
+## 3. Layered Design Rules for `Core` and `Plugin`
 
-### 3.1 `Core` 底板设计 5 条铁律
+### 3.1 Five Invariants of `@reactor/core`
 
-1. **依赖防火墙**：所有插件仅可 `import` `@reactor/core`，严禁直接 `import "cordis"`，保住随时替换底层容器的可逆性。
-2. **零 I/O 与零平台绑定**：底板不接触文件系统、Git 子进程、`Bun.*` 或 `process.exit`，保持纯标准 TypeScript。
-3. **只定插座，不写业务**：底板不解读业务元数据，不内置白名单语法，不硬编码进程退出码。
-4. **双图严格正交**：插件宿主只管十级规模的 `Plugin Graph`，文档与代码永远作为 `Data Graph` 数据流经插座。
-5. **隔离域替代副本沙箱**：多配置对照或局部消融通过门面的 `isolate()` 隔离服务实例，绝不复制磁盘工作区。
+1. **Dependency Firewall**: Plugins import exclusively from `@reactor/core` and never `import "cordis"` directly.
+2. **Zero I/O & Zero Platform APIs**: `@reactor/core` never touches filesystems, Git subprocesses, `Bun.*`, `node:*`, or `process.exit`.
+3. **Extension Slots Only, Zero Domain Policy**: `@reactor/core` does not interpret frontmatter keys, phase ontologies, or exit codes.
+4. **Strict Dual-Graph Orthogonality**: Cordis manages the small `Plugin Graph`, while repository `.md` and code files flow strictly as `Data Graph` values.
+5. **In-Memory `isolate()` over Workspace Copies**: Multi-profile comparisons isolate service instances in memory without copying disk trees.
 
-### 3.2 插件的 3 种正交角色与 6 条开发纪律
+### 3.2 Three Orthogonal Plugin Roles & Six Engineering Disciplines
 
-- **3 种角色**：**Service 插件**（通过 `provide` 与 TS 声明合并提供复用查询/账本服务）、**Stage 插件**（挂接核心阶段插座，只消费与产出核心纯数据原语）、**Preset 插件**（零业务逻辑，仅负责组合启用一组子插件并透传配置）。 ^2d9a45
-- **6 条硬纪律**：① 依赖全显式（必走 `inject`，禁 `if (ctx.svc)` 探测）；② 副作用全可逆（外部资源与注册必包入 `ctx.effect()` 卸载清理）；③ 靠核心数据契约松耦合（不跨插件直连源码）；④ 通过开关测试（关闭任一非必需插件时系统稳定运行，慢轨探头缺依赖即静默降级 `exit 0`）；⑤ 挂载期微秒级接线、重活惰性执行；⑥ 不碰进程全局态（禁 `process.exit`、`process.cwd` 修改与裸 `console.log`）。
+- **Three Plugin Roles**: **Service Plugins** (exposing reusable query/ledger capabilities via `provide` and TypeScript declaration merging), **Stage / Adapter Plugins** (registering `input`, `stage`, or `renderer` callbacks over core primitives), and **Preset Plugins** (zero-logic composition bundles wiring a set of child plugins). ^2d9a45
 
-## 4. 已验证一手来源
+- **Six Engineering Disciplines**: (1) declare all service dependencies via `inject`; (2) wrap all registrations and external resources in reversible `ctx.effect()` teardowns; (3) communicate solely via core primitives or declared `Service` interfaces; (4) pass toggle tests when optional plugins are omitted; (5) keep `apply()` synchronous/lightweight and defer I/O to `load()`/`run()`; and (6) never mutate `process.cwd()`, call `process.exit()`, or write raw `console.log()` inside plugins.
 
-- O'Reilly *Software Architecture Patterns (2nd Ed.)* Ch. 4（Microkernel Architecture）：<https://www.oreilly.com/library/view/software-architecture-patterns/9781098134280/ch04.html>
-- O'Reilly *Fundamentals of Software Architecture* Ch. 12（Microkernel Architecture Style）：<https://www.oreilly.com/library/view/fundamentals-of-software/9781492043447/ch12.html>
-- Erich Gamma & Kent Beck, *Contributing to Eclipse*：<https://www.oreilly.com/library/view/contributing-to-eclipse/0321205758/>
-- Eclipse Official Article, *Notes on the Eclipse Plug-in Architecture*：<https://www.eclipse.org/articles/Article-Plug-in-architecture/plugin_architecture.html>
-- Koishi 官方指南《可逆的插件系统》：<https://koishi.chat/zh-CN/cookbook/design/disposable>
-- Koishi 官方指南《服务与依赖》：<https://koishi.chat/zh-CN/guide/plugin/service>
-- Koishi 官方 `cordis-v3-plugin-dev` 审计指南（v3 口径）：<https://github.com/koishijs/skills/blob/master/skills/cordis-v3-plugin-dev/SKILL.md>
-- Cordis 论文（preprint，未经同行评审）：<https://arxiv.org/abs/2608.25512>
+## 4. Primary Sources
+
+- O'Reilly *Software Architecture Patterns (2nd Ed.)* Ch. 4: <https://www.oreilly.com/library/view/software-architecture-patterns/9781098134280/ch04.html>
+- O'Reilly *Fundamentals of Software Architecture* Ch. 12: <https://www.oreilly.com/library/view/fundamentals-of-software/9781492043447/ch12.html>
+- Erich Gamma & Kent Beck, *Contributing to Eclipse*: <https://www.oreilly.com/library/view/contributing-to-eclipse/0321205758/>
+- Eclipse Official Article, *Notes on the Eclipse Plug-in Architecture*: <https://www.eclipse.org/articles/Article-Plug-in-architecture/plugin_architecture.html>
+- Koishi Guides (*Disposable* & *Service*): <https://koishi.chat/zh-CN/cookbook/design/disposable>, <https://koishi.chat/zh-CN/guide/plugin/service>
+- Koishi `cordis-v3-plugin-dev` Checklist: <https://github.com/koishijs/skills/blob/master/skills/cordis-v3-plugin-dev/SKILL.md>
+- Cordis Preprint (un-refereed): <https://arxiv.org/abs/2608.25512>

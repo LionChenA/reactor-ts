@@ -4,38 +4,43 @@ kind: premise
 subkind: rq
 phase: exploring
 ---
-# P-03 · 北极星与核心问题
+# P-03 · North Star & Core Research Question
 
-## 北极星（2026-12-13 人类拍板）
+> Language: **English** | [简体中文](../zh-CN/premises/P-03-rq.md)
 
-- reactor-ts 是**自然语言编程的状态机 Linter**（发现并提醒自然语言文档缺乏组织、缺乏联系及演进漂移病症的 Linter，而非确定性编译器）。 ^a3f109
-  自然语言过于复杂，不可能像传统编译器那样被确定性地翻译与校验。
-  自然语言程序（文档）表现出的典型病症是：内容缺乏组织，内容之间缺乏联系，以及随演进漂移。
+## North Star (Ratified 2026-12-13)
 
-- reactor 维护两类关系，两类各自依赖不同的方法。
-  文档 ↔ 代码更依赖写入时上下文内部的统一（见 `P-07` §3）。
-  文档 ↔ 文档更需要 Zettelkasten、NLP、复杂性科学等学科的研究支撑。
-  代码 ↔ 代码由编译器等工具负责，不在本项目范围内。
+- `reactor-ts` is a **state-machine linter for natural-language programming** — a linter that detects and surfaces poor organization, missing traceability links, and evolutionary drift in natural-language documents rather than acting as a deterministic compiler. ^a3f109
+  Natural language is too expressive and underspecified to be deterministically compiled like a formal programming language.
+  Natural-language programs (documentation suites) exhibit three recurring pathologies: weak internal structure, missing cross-links, and evolutionary drift.
 
-- **未来开发范式假设**：默认未来的程序员几乎只通过自然语言进行开发。
-  `doc` 集合是用自然语言描述的**状态（State）**，人类与 Agent 通过**对话（Session）**来更新、迭代与重构这个 `doc` 集合。
-  Agent 基于 `doc` 的当前状态与会话上下文，同时更新和维护 `doc` 与 `code`。
+- `reactor` maintains two distinct relation families that require fundamentally different mechanisms.
+  Document ↔ code relations rely on write-time capture while unified session context is still alive (see `P-07` §3).
+  Document ↔ document relations draw on hypertext/Zettelkasten topology, information retrieval, and network science.
+  Code ↔ code relations belong to compilers, typecheckers, and language servers outside this project's scope.
 
-- **同构多层状态机**：自然语言编程的核心是动态构建、发展状态机，并维护状态之间的流转。
-  这个状态机并非单一层面的隐喻，而是以下三层读法在同一套 `doc` 图谱上的同构并存；`reactor-ts` 不替代 Agent 执行状态转移，而是作为状态机 Linter 检查各层流转的一致性：
+- **Future Development Paradigm Assumption**: Future software developers interact primarily through natural language.
+  The `doc` corpus represents the human-readable **Intentional State**, which humans and Agents iteratively refine and refactor through **Sessions**.
+  Guided by the current `doc` state and session dialogue, Agents update both `doc` and `code` in tandem.
 
-| 层级读法 | 状态机描述什么 | 状态与转移载体 | reactor 作为 Linter 检查什么 |
+- **Isomorphic Multi-Layer State Machine**: Natural-language programming centers on constructing and evolving a state machine while maintaining valid transitions.
+  Rather than a single metaphor, three state-machine readings coexist isomorphically over the same `doc` graph, and `reactor-ts` lints transition consistency across all three without executing transitions itself:
+
+| Layer Reading | What the State Machine Models | State & Transition Carrier | What `reactor` Lints |
 | :--- | :--- | :--- | :--- |
-| **A · 被开发系统的行为（对象层）** | 目标软件系统自身的业务或运行状态与转移规则 | `doc` 用自然语言描述系统状态与转移，`code` 实现它们 | 描述是否完整自洽（缺状态、缺转移、互斥转移冲突），以及文档描述与代码实现是否对应 |
-| **B · 项目自身的演进（演进层）** | 仓库从当前版本向下一版本的双层状态演化（详见 `P-07` §1） | 状态为 `(doc_t, code_t)` 快照，每次问题驱动的会话/提交是一次转移；`doc` 横跨过去追溯、当前契约与未来规划 | 流转是否合法闭合：规划（`issue/todo`）落地后是否转为复述或归档，代码契约变更是否回写 `doc`，废弃节点是否仍被活跃契约依赖 |
-| **C · 知识节点与任务的成熟度（生命周期层）** | 单篇文档、block 或问题工单自身的结晶与消解过程 | 文档相态 `chaos → exploring → stone → lattice / archived`；任务状态 `open → in_progress → done / deferred` | 相态单调性与停滞异味：固化契约不得依赖未决流沙或归档废案，暴露只开不关的空洞与长期悬空的待办 |
+| **A · Target System Behavior (Object Layer)** | Domain and runtime states and transition rules of the software being built | `doc` specifies states and transitions in prose; `code` implements them | Internal completeness and consistency, plus correspondence between documented contracts and code |
+| **B · Repository Evolution (Evolution Layer)** | Coupled `(doc_t, code_t)` evolution of the repository from one revision to the next (`P-07` §1) | Snapshots `(doc_t, code_t)` advanced by problem-driven sessions/commits across past, present, and future | Transition closure: whether finished `plans` convert into `anchors` or archive, code contract edits write back to `doc`, and retired nodes lose active dependents |
+| **C · Node & Task Maturity (Lifecycle Layer)** | Crystallization and resolution of individual documents, blocks, and issue tickets | Document phases `chaos → exploring → stone → lattice / archived`; task states `open → in_progress → done / deferred` | Phase monotonicity and stagnation smells: stable contracts must not depend on `chaos/exploring` drafts or archived nodes, and open tasks cannot close with dangling obligations |
 
-- **自指（元描述）层面的统一**：当第 A 层所描述的“被开发系统”恰好就是本项目自身的文档组织规范、本体约束与流转规则时，状态机即呈现**自指（元描述）**形态。
-  由于元规则同样以 `.md` 节点承载，自指层与普通业务对象层共享同一套图原语与 Linter 检查机制，但演进频率必须与日常业务转移解耦（防自指死锁，见 `P-07` §4）。
+- **Self-Referential (Meta-Description) Unification**: When Layer A's target system is this repository's own documentation ontology and governance workflow, the state machine becomes **self-referential**.
+  Because meta-rules are also stored as `.md` nodes, self-referential governance reuses the exact same graph primitives and linter checks while decoupling meta-rule change frequency from routine feature work (`P-07` §4).
 
-## 核心问题与已审定收口记录
+## Core Question & Ratified Closures
 
-- **核心工程/研究问题**：在 Day-0 相伴成长、由人类与 Agent 对话驱动的 Git 仓库中，如何以极简可插拔微内核（`@reactor/core`）配合按需块级双链（`^slug-id`）、外置双版本哈希水位线 `(base_doc, base_code)`、事件边界闭合检查与非阻断慢轨探头，在途中零打断摩擦的前提下维护双层状态机流转的一致性并抑制图谱漂移？
-- **已决（2026-12-13）**：原空洞 `P03-MINIMAL-CORE` 已由 `S-01` 架构规格收口——内核仅保留 `Node / Location / Edge / Diagnostic` 四项纯数据原语与对称 `Snapshot / RunInput / RunResult` 管道，其余治理方法论 100% 解耦为插件。
-- **已决（2026-12-13）**：原空洞 `P03-STATE-MACHINE` 已由人类确认并入上方“北极星”（A 对象行为、B 项目双层演进、C 节点与任务生命周期三层并存及自指同构）。
-- **已决（2026-12-13）**：原空洞 `P03-EMPIRICAL-PROOF` 已更新路标——工程可证伪验证由 `I-01` 的 M1 Demo 双靶场（全新微型 Day-0 样板夹具端到端测试 + `reactor-ts` 本仓自举交接）承接。
+- **Core Engineering & Research Question**: In a Day-0 co-evolving Git repository driven by human-agent dialogue, how can a minimal pluggable microkernel (`@reactor/core`) paired with on-demand block citations (`^slug-id`), external dual-tree waterlines `(base_doc, base_code)`, event-boundary closure gates, and non-blocking slow-track probes maintain dual-layer state-machine consistency with zero in-flight interruption?
+
+- **Resolved (2026-12-13)**: Former hole `P03-MINIMAL-CORE` is closed by `S-01` — `@reactor/core` retains only `Node / Location / Edge / Diagnostic` and the symmetric `Snapshot / RunInput / RunResult` pipeline, delegating 100% of governance methodology to plugins.
+
+- **Resolved (2026-12-13)**: Former hole `P03-STATE-MACHINE` is merged into the North Star above (coexisting Layers A, B, and C plus self-referential isomorphism).
+
+- **Resolved (2026-12-13)**: Former hole `P03-EMPIRICAL-PROOF` is routed to `I-01`'s two M1 Demo testbeds (a clean-room Day-0 fixture E2E suite and `reactor-ts` self-hosting cutover).

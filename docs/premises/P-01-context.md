@@ -4,10 +4,16 @@ kind: premise
 subkind: context
 phase: exploring
 ---
-# P-01 · 事实背景与历史承接
+# P-01 · Factual Context & Historical Lineage
 
-- 在 Git 仓库中，人类与 AI Agent 通过自然语言对话共同演进 `.md` 文档（自然语言状态与索引图）与代码/配置文件（可执行状态），默认从项目 Day 0 起相伴成长（详见 `P-03`、`P-06`、`P-07`）。
-- 仓内 `.md` 同时存在两类自然关联：文档之间（`.md ↔ .md` 类型化双链）以及文档块与代码或其他文件之间（`.md#^slug-id ↔ code / file` 契约与规划映射）。
-- 本仓库是继两代原型之后的克制重写起点（前序原型 `agent-reactor` 的 `archive/v0-final` 与 `v1.2-demo-freeze`）；过渡期曾暂借全局 V1.2 `git-reactor` 守护基本防线，现已由 `reactor-ts` 完成 M1 自举接管并退役旧版工具（见 `I-01`、`I-03`）。
-- 前两代实践表明，在验证极简核心闭环之前就把过多上层方法论焊入核心，会显著抬高复杂度与维护成本。
-- **已审定收口（2026-12-13）**：原空洞 `P01-SCOPE-CHECK` 已收口——首期明确聚焦“单仓、Day-0 文档与代码相伴成长、Human-Agent 对话驱动双层状态演进”场景（保持 `phase: exploring`，待 M1 自举交接时统一升格）。
+> Language: **English** | [简体中文](../zh-CN/premises/P-01-context.md)
+
+- Within a Git repository, humans and AI Coding Agents co-evolve `.md` documents (natural-language intentional state and index graph) alongside source code and configuration (executable state) through dialogue from Day 0 (see `P-03`, `P-06`, `P-07`).
+
+- In-repository `.md` files naturally form two classes of links: document-to-document typed links (`.md ↔ .md`) and block-to-code contract or planning links (`.md#^slug-id ↔ code / file`).
+
+- This repository is a disciplined clean-slate rewrite informed by two predecessor `agent-reactor` prototypes (`archive/v0-final` and `v1.2-demo-freeze`), and has completed M1 self-hosting cutover while retiring the legacy V1.2 CLI (see `I-01`, `I-03`).
+
+- Both predecessor generations showed that hardcoding high-level methodology into the core before validating a minimal closure loop inflates complexity and maintenance friction.
+
+- **Ratified Closure (2026-12-13)**: Former open hole `P01-SCOPE-CHECK` is closed — M1 focuses strictly on single-repository, Day-0 co-evolving documentation and code driven by human-agent dialogue (`phase: exploring` pending final `stone` promotion).

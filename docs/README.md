@@ -1,67 +1,65 @@
-# `reactor-ts` 文档体系全景导航（Live Index）
+# `reactor-ts` Documentation Architecture & Live Index
 
-> **定位**：本目录承载 `reactor-ts`（自然语言编程状态机 Linter）的前提假设、技术调研、微内核与 M1 工程规格、开放研究问题与执行工单。
-> **治理状态说明**：本目录已按 [`S-02`](./specs/S-02-m1-demo-linter-and-ledger-spec.md) 切换为本仓 `@reactor/cli`（`reactor`）自举治理模式（极简 frontmatter + 单行块级寻址 + `.reactor/ledger.toml` 外置双哈希水位线账本）；关于可追溯性链接的语法与 Token 开销、有向图稀疏性与链接生命周期管理以及去中心化插件配置的开放研究问题完整持久化于 [`Q-03`](./questions/Q-03-link-ergonomics-density-and-plugin-config.md)。
+> Language: **English** | [简体中文](./zh-CN/README.md)
 
----
+> **Scope**: This directory contains the foundational premises, technical research, microkernel and M1 engineering specifications, open research questions, and execution records for `reactor-ts` (a state-machine linter for natural-language programming).
+> **Self-Hosting Status**: All canonical English documents in `docs/` with `reactor: true` are self-governed by `@reactor/cli` (`reactor`) under [`S-02`](./specs/S-02-m1-demo-linter-and-ledger-spec.md) against `.reactor/ledger.toml` (1:1 Simplified Chinese mirrors live under [`docs/zh-CN/`](./zh-CN/README.md) with `reactor: false`); open research questions on link ergonomics, graph sparsity, and decentralized plugin configuration are tracked in [`Q-03`](./questions/Q-03-link-ergonomics-density-and-plugin-config.md).
 
-## 1. 概念与演进拓扑总览
+## 1. Conceptual & Evolutionary Topology
 
 ```text
-【前提基座 docs/premises/ · P-01..P-08（保持 phase: exploring）】
-  ├─ 背景与痛点 : P-01 Day-0 人机对话演进背景 ── P-02 四项核心失步与摩擦/雪崩痛点
-  ├─ 北极星     : P-03 自然语言编程状态机 Linter（A 对象层 / B 演进层 / C 生命周期层 + 自指同构）
-  ├─ 架构与约束 : P-04 极简核心与单向声明原则 ── P-05 Git 无状态 CLI 与冷热分工 ── P-06 Day-0 相伴成长与快慢轨硬边界
-  └─ 状态与表示 : P-07（subkind: model）双层状态机、(H_doc,H_code) 双哈希水位线与方案 3 事件边界闭合
-                  └──► P-08 四种对应方式、L0-L4 表示谱、单行块级寻址与三处插件扩展点
+[Premises docs/premises/ · P-01..P-08 (phase: exploring)]
+  ├─ Context & Pain : P-01 Day-0 human-agent co-evolution ── P-02 Four drift, friction & cascade pain points
+  ├─ North Star     : P-03 State-machine linter (Layer A Object / Layer B Evolution / Layer C Lifecycle + self-reference)
+  ├─ Stance & Bounds: P-04 Minimal core & unidirectional edges ── P-05 Git-native stateless CLI ── P-06 Day-0 & fast/slow bounds
+  └─ State & Index  : P-07 (subkind: model) Coupled dual-state machine, (H_doc, H_code) waterlines & Option-3 closure
+                       └──► P-08 Four correspondence modes, L0–L4 spectrum, single-line ^slug-id blocks & plugin seams
         │
-        ├──► 【核心技术基石与工程规格 docs/research/ & docs/specs/】
-        │      ├─ R-01 Cordis v4 能力边界与 Bun 1.4.2 兼容性实测（phase: stone）
-        │      ├─ R-02 插件驱动六边形微内核范式与设计指南（phase: stone）
-        │      ├─ R-03 V1.2 极简头、单行边界与 TOON v4.4 契约内化（phase: stone）
-        │      ├─ S-01 @reactor/core 极简微内核架构规格（4 纯数据原语 + 对称三阶段只读管道，已锚定 core/*）
-        │      ├─ S-02 M1 极简头契约、双哈希防并发漂移账本、单行块引用与五命令 CLI 规格（已锚定 builtins/* & cli/*）
-        │      └─ GLOSSARY.md 核心术语表与上层状态机零膨胀映射（非受控速查表）
+        ├──► [Research & Specifications docs/research/ & docs/specs/]
+        │      ├─ R-01 Cordis v4 capability bounds & Bun 1.4.2 compatibility benchmarks (phase: stone)
+        │      ├─ R-02 Plugin-driven microkernel paradigm & Core/Plugin design guide (phase: stone)
+        │      ├─ R-03 Internalized V1.2 light frontmatter, single-line block & TOON v4.4 contracts (phase: stone)
+        │      ├─ S-01 @reactor/core microkernel spec (4 pure primitives + symmetric 3-stage pipeline, anchors core/*)
+        │      ├─ S-02 M1 light frontmatter, dual-hash ledger, single-line block citation & 5-command CLI (anchors builtins/* & cli/*)
+        │      └─ GLOSSARY.md Core vocabulary & zero-bloat premise mapping (ungoverned reference)
         │
-        ├──► 【路线与执行工单 docs/issues/】
-        │      ├─ I-01 已拍板总路线图：M1 Demo 四步闭环、M1–M4 分期演进与 Core/内建/外置插件落位计划表
-        │      ├─ I-02 旧版 git-reactor 硬编码本体限制记录及插件层消解归档（state: done）
-        │      └─ I-03 M1 分波次开发、独立 Subagent 审校与 Wave 4 自举切换计划
+        ├──► [Roadmap & Execution Issues docs/issues/]
+        │      ├─ I-01 Ratified roadmap: M1 Demo 4-step closure loop, M1–M4 milestones & Core/Builtins/External placement table
+        │      ├─ I-02 Legacy git-reactor hardcoded ontology limits & plugin-layer resolution record (state: done)
+        │      └─ I-03 M1 phased implementation, context-isolated Subagent review & Wave 4 self-hosting cutover record (state: done)
         │
-        └──► 【开放指引研究问题 docs/questions/（保留开放空洞，拒绝未实证拍板）】
-               ├─ Q-01 宏观稀疏×局部稠密双层图治理、局部密度门控与“代码作为文档过指定复述”（M2/M3）
-               ├─ Q-02 防摩擦爆炸与防级联雪崩：早期截断、可复用 Rule 算子词表与 Lean 等高阶形式化特性（M4）
-               └─ Q-03 可追溯性链接的语法与 Token 开销、有向图稀疏性与链接生命周期管理、以及去中心化插件配置（M1.1–M3）
+        └──► [Open Research Questions docs/questions/ (kept open pending empirical validation)]
+               ├─ Q-01 Macro-sparse × locally-dense dual-layer graphs, local density gating & code as over-specified restatement (M2/M3)
+               ├─ Q-02 Preventing friction explosion & cascade avalanches: early cutoff, Rule operators & formal verification (M4)
+               └─ Q-03 Traceability link syntax/token overhead, directed graph sparsity lifecycle & decentralized plugin config (M2–M3)
 ```
 
----
+## 2. Layered Document Directory
 
-## 2. 分层目录清单
+### 2.1 Premises (`docs/premises/`)
+- [`P-01-context.md`](./premises/P-01-context.md): Single-repository Day-0 co-evolution context and lessons from two predecessor prototypes.
+- [`P-02-pain.md`](./premises/P-02-pain.md): Cross-layer drift, transient session context loss, intra-doc graph entropy, and friction-vs-avalanche tension.
+- [`P-03-rq.md`](./premises/P-03-rq.md): **North Star definition** (state-machine linter for natural-language programming, three isomorphic layers A/B/C, and self-reference).
+- [`P-04-philosophy.md`](./premises/P-04-philosophy.md): Minimal core before plugins, unidirectional declarations with bidirectional queries, open `.md` intake, and reminder-only core.
+- [`P-05-preference.md`](./premises/P-05-preference.md): Git-native stateless CLI, human/agent hot-cold division of labor, and orthogonal seams over raw line-count golf.
+- [`P-06-constraint.md`](./premises/P-06-constraint.md): Prose links vs. external `.reactor/` hashes, `<1s` zero-ML fast-track isolation, Day-0 scope, Bun/TS boundary, and epistemic honesty.
+- [`P-07-state-index-model.md`](./premises/P-07-state-index-model.md): Coupled dual-layer state machine (`subkind: model`), relation ownership, `(base_doc, base_code)` tracking, and Option-3 event-boundary closure.
+- [`P-08-index-spectrum-block-and-evolution.md`](./premises/P-08-index-spectrum-block-and-evolution.md): Four correspondence modes, L0–L4 representation spectrum, single-line `^slug-id` addressing, five default relations, and three plugin seams.
 
-### 2.1 前提层（`docs/premises/`）
-- [`P-01-context.md`](./premises/P-01-context.md)：单仓 Day-0 相伴成长背景与前两代原型经验回链。
-- [`P-02-pain.md`](./premises/P-02-pain.md)：跨层失步与粗粒度陪绑、跨表示上下文易失、同层熵增漂移、摩擦与雪崩张力。
-- [`P-03-rq.md`](./premises/P-03-rq.md)：**北极星定义**（自然语言编程状态机 Linter、未来纯自然语言开发假设、A/B/C 三层读法与自指同构）。
-- [`P-04-philosophy.md`](./premises/P-04-philosophy.md)：先极简核心后插件叠加、单向声明双向可查、面向全部 `.md`、只履行提醒义务。
-- [`P-05-preference.md`](./premises/P-05-preference.md)：Git 原生无状态 CLI、人机冷热路径分工、清晰正交优先于盲目减行数。
-- [`P-06-constraint.md`](./premises/P-06-constraint.md)：语义入文/哈希外置读写边界、快慢轨 `<1s` 硬隔离、Day-0 起步范围、Bun/TS 运行时与认识论诚实边界。
-- [`P-07-state-index-model.md`](./premises/P-07-state-index-model.md)：耦合双层状态机（`subkind: model`）、三类关系归属、`(base_doc, base_code)` 双哈希追踪与方案 3 闭合识别。
-- [`P-08-index-spectrum-block-and-evolution.md`](./premises/P-08-index-spectrum-block-and-evolution.md)：四种对应方式、L0–L4 表示谱、单行块级寻址、五类默认关系 Preset 与三处插件扩展接缝。
+### 2.2 Research & Core Specifications (`docs/research/` & `docs/specs/`)
+- [`R-01-cordis-v4-bun-compatibility.md`](./research/R-01-cordis-v4-bun-compatibility.md): `cordis@4.0.0-rc.14` runtime footprint, three v4 sharp edges, and Bun single-file compilation benchmarks.
+- [`R-02-plugin-driven-microkernel-paradigm.md`](./research/R-02-plugin-driven-microkernel-paradigm.md): Service / Stage / Preset plugin roles, anti-patterns, and dependency-firewall discipline.
+- [`R-03-v12-light-header-and-toon-contracts.md`](./research/R-03-v12-light-header-and-toon-contracts.md): Internalized V1.2 dual-mode CLI, TOON v4.4 homogeneous scalar tables, light frontmatter, and single-line digest contracts.
+- [`S-01-reactor-core-microkernel.md`](./specs/S-01-reactor-core-microkernel.md): Frozen `@reactor/core` architecture contract (`Node / Location / Edge / Diagnostic` primitives and `Snapshot / RunInput / RunResult` pipeline).
+- [`S-02-m1-demo-linter-and-ledger-spec.md`](./specs/S-02-m1-demo-linter-and-ledger-spec.md): Implemented M1 engineering specification (light frontmatter, `.reactor/ledger.toml` four-quadrant engine, Paired Anchor Diff + Subagent audit, and 5-command CLI).
+- [`GLOSSARY.md`](./GLOSSARY.md): Microkernel shared vocabulary and mapping from `P-01..P-08` concepts to the four core primitives.
 
-### 2.2 调研与核心规格层（`docs/research/` & `docs/specs/`）
-- [`R-01-cordis-v4-bun-compatibility.md`](./research/R-01-cordis-v4-bun-compatibility.md)：`cordis@4.0.0-rc.14` 边界、三处异步锋利边缘与 Bun 单二进制兼容性实证。
-- [`R-02-plugin-driven-microkernel-paradigm.md`](./research/R-02-plugin-driven-microkernel-paradigm.md)：Service / Stage / Preset 插件开发范式与依赖防火墙纪律。
-- [`R-03-v12-light-header-and-toon-contracts.md`](./research/R-03-v12-light-header-and-toon-contracts.md)：V1.2 双模 CLI 与 TOON v4.4 同构标量表编码、极简头与单行块边界内化。
-- [`S-01-reactor-core-microkernel.md`](./specs/S-01-reactor-core-microkernel.md)：`@reactor/core` 冻结架构契约（`Node / Location / Edge / Diagnostic` 四原语、`Snapshot / RunInput / RunResult` 对称管道）。
-- [`S-02-m1-demo-linter-and-ledger-spec.md`](./specs/S-02-m1-demo-linter-and-ledger-spec.md)：M1 已落地工程规格（极简头文件、`.reactor/ledger.toml` 四象限与成对 Diff + Subagent 审校防线、单行块哈希及五命令 CLI）。
-- [`GLOSSARY.md`](./GLOSSARY.md)：微内核词汇表及 `P-01..P-08` 上层概念向四原语的映射速查（非受控辅助文档）。
+### 2.3 Roadmap & Execution Issues (`docs/issues/`)
+- [`I-01-demo-mvp-and-evolution-roadmap.md`](./issues/I-01-demo-mvp-and-evolution-roadmap.md): M1 Demo closure loop, M1–M4 evolution roadmap, and Core × Builtins × External plugin placement table.
+- [`I-02-git-reactor-ontology-limits.md`](./issues/I-02-git-reactor-ontology-limits.md): Resolution of legacy V1.2 hardcoded `subkind` and root-outbound restrictions (`state: done`).
+- [`I-03-m1-execution-and-cutover-plan.md`](./issues/I-03-m1-execution-and-cutover-plan.md): M1 Wave 0–Wave 4 execution plan, Subagent audit gates, 6-scenario E2E suite, and self-hosting cutover record (`state: done`).
 
-### 2.3 路线与执行工单层（`docs/issues/`）
-- [`I-01-demo-mvp-and-evolution-roadmap.md`](./issues/I-01-demo-mvp-and-evolution-roadmap.md)：M1 Demo 四步闭环、M1–M4 演进路线图与 Core/内建/外置插件构成落位表。
-- [`I-02-git-reactor-ontology-limits.md`](./issues/I-02-git-reactor-ontology-limits.md)：旧版 V1.2 硬编码 `subkind` 与前提无出边限制的消解记录（已闭合 `state: done`）。
-- [`I-03-m1-execution-and-cutover-plan.md`](./issues/I-03-m1-execution-and-cutover-plan.md)：M1 Wave 0–Wave 4 分波次开发、Subagent 审核门禁、6 场景 E2E 与本仓自举切换清单。
-
-### 2.4 开放指引研究问题层（`docs/questions/`）
-- [`Q-01-dual-density-lifecycle-and-code-as-restatement.md`](./questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md)：宏观稀疏×局部稠密双层图、局部密度门控与导出符号 AST 契约外壳（保留 3 个研究空洞）。
-- [`Q-02-anti-friction-cascade-cutoff-and-rule-operators.md`](./questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md)：早停截断、可复用 `Rule` 算子词表及 `Lean` 等高阶形式化核心特性（保留 4 个研究空洞）。
-- [`Q-03-link-ergonomics-density-and-plugin-config.md`](./questions/Q-03-link-ergonomics-density-and-plugin-config.md)：可追溯性链接的语法与 Token 开销、有向图稀疏性与链接生命周期管理、去中心化插件配置及 M1 代码审查实现缺陷记录（保留 4 个开放问题）。
+### 2.4 Open Guiding Research Questions (`docs/questions/`)
+- [`Q-01-dual-density-lifecycle-and-code-as-restatement.md`](./questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md): Macro-sparse × locally-dense dual-layer graphs, local density gating, and exported AST contract boundaries (3 open questions).
+- [`Q-02-anti-friction-cascade-cutoff-and-rule-operators.md`](./questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md): Early cutoff, reusable `Rule` operators, and `Lean` formal verification boundaries (4 open questions).
+- [`Q-03-link-ergonomics-density-and-plugin-config.md`](./questions/Q-03-link-ergonomics-density-and-plugin-config.md): Traceability link syntax/token overhead, directed graph sparsity lifecycle, and decentralized plugin configuration (3 open questions + resolved M1 review log).

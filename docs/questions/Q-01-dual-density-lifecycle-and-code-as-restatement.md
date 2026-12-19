@@ -4,89 +4,66 @@ kind: question
 subkind: guiding
 phase: exploring
 ---
-# Q-01 · 宏观稀疏×局部稠密双层图的全生命周期治理与“代码作为文档部分无歧义复述”
+# Q-01 · Macro-Sparse × Locally-Dense Dual-Layer Graphs & Code as Over-Specified Restatement
 
-> **定位与阶段边界**：本文档固化 2026-11-30 讨论收敛的三条长期架构洞见与待验证问题，作为 `reactor-ts` 在**早期概念验证基线之后**的长期演进指引。遵循 `P-04` 的“先极简核心、后插件叠加”原则，本文中的生命周期动态治理与跨层精确匹配机制**不纳入 M1 基线阶段源码改造**，当前保持 `exploring` 状态，严格区分已验证事实与待实证设计假设。 ^5a1d70
-> 上游基线：[basis:: [[P-03-rq#^a3f109]]] · [basis:: [[P-04-philosophy#^b4e201]]]
+> Language: **English** | [简体中文](../zh-CN/questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md)
 
----
+> **Scope & Stage Boundary**: Consolidates three long-term architectural insights and open empirical questions formulated on 2026-11-30 to guide `reactor-ts` evolution beyond the early proof-of-concept baseline, keeping dynamic lifecycle gating and AST contract extraction out of M1 baseline source code under `P-04` (`phase: exploring`). ^5a1d70
+> Upstream Basis: [basis:: [[P-03-rq#^a3f109]]] · [basis:: [[P-04-philosophy#^b4e201]]]
 
-## 1. 背景与问题缘起
+## 1. Empirical Motivation
 
-在早期公开语料基准实测中，我们观察到一个具有启发性的对照现象（均来自已验证基线结果）：
+Early benchmark measurements on public specification corpora surfaced four contrasting observations:
 
-- 在仅提取强元信息依赖（`Requires` / `Replaces` / `Superseded-By`）的 `Python PEPs` 规范子网（`132` 篇文档、`51` 个连通分量、`44` 条保留边，平均出度 `0.33`）上，长上下文纯向量检索（`Late Chunking Vector-Only`，`MRR = 0.6582`，`MacroRecall@10 = 0.9487`，`FPR = 0.0223`）反而高于叠加静态图融合的版本（`Late × Graph`，`MRR = 0.6344`，`MacroRecall@10 = 0.8910`，`FPR = 0.0330`）。
-- 而在高密度规格有向无环图（`38` 篇规格文档、`158` 条保留边，平均出度 `4.16`）上，叠加图拓扑过滤使 `MRR` 从 `0.3230` 跃升至 `0.7143`，误报率相对 BM25 下降 `78.9%`。
-- 对同一份公开 `python/peps` 全量语料（`752` 篇规范）做进一步图拓扑实测发现：纳入正文交叉引用后，全库 `670` 篇活跃规范整体仍极稀疏（全局边密度 `0.0038`，最大连通分量 `651`），但内部主题子域高度稠密——例如 `Topic: Packaging`（`93` 篇单连通分量，平均出度 `3.13`，传递闭合率 `0.2455`）、`Topic: Typing`（`46` 篇单连通分量，平均出度 `2.61`，传递闭合率 `0.2672`）、剔除流程型枢纽后的 `Standards Track 4-core`（`77` 篇，平均出度 `3.30`，传递闭合率 `0.4022`）。
-- 在文档到代码（`Doc ↔ State`）的纯自然语言追踪基准 `ArDoCo` 上，确定性路径锚点得分为 `0.0000`，`BM25` 宏平均 `F1 = 0.0854`，`Late Chunking` 提升至 `F1 = 0.1345`（`MRR = 0.2054`），仍显著低于同层 `Doc ↔ Doc` 检索表现；同时 `ContractNLI` 跨模型余弦探针（`ROC-AUC = 0.5990 / 0.6289`）证实双编码器无法判别逻辑极性与例外条款矛盾。
+- On a sparse `Python PEPs` metadata subgraph (`132` docs, `51` connected components, `44` `Requires / Replaces / Superseded-By` edges, mean out-degree `0.33`), pure long-context vector retrieval (`Late Chunking Vector-Only`: `MRR = 0.6582`, `MacroRecall@10 = 0.9487`, `FPR = 0.0223`) outperformed static graph-penalized fusion (`Late × Graph`: `MRR = 0.6344`, `MacroRecall@10 = 0.8910`, `FPR = 0.0330`).
 
-上述观察共同指向三条更底层的建模洞见。
+- Conversely, on a dense specification DAG (`38` specs, `158` edges, mean out-degree `4.16`), adding graph topological filtering lifted `MRR` from `0.3230` to `0.7143` and cut false-positive rate by `78.9%` relative to BM25.
 
----
+- Across the full active `python/peps` corpus (`670` active specs out of `752`), global density remains macro-sparse (`0.0038`, giant component `651`) while topical clusters are locally dense — e.g., `Packaging` (`93` docs, mean out-degree `3.13`, transitivity `0.2455`), `Typing` (`46` docs, mean out-degree `2.61`, transitivity `0.2672`), and `Standards Track 4-core` (`77` docs, mean out-degree `3.30`, transitivity `0.4022`).
 
-## 2. 三条核心洞见
+- On the cross-modal (`Doc ↔ State`) `ArDoCo` traceability benchmark, deterministic path matching scored `0.0000`, `BM25` macro-F1 reached `0.0854`, and `Late Chunking` reached `F1 = 0.1345` (`MRR = 0.2054`); meanwhile `ContractNLI` cosine probes (`ROC-AUC = 0.5990 / 0.6289`) confirmed bi-encoders cannot detect logical polarity or exception contradictions.
 
-### 洞见 1：真实知识库天然呈现“宏观稀疏、局部稠密”的混合形态
+## 2. Three Core Modeling Insights
 
-- **核心判断**：演化中的软件规格库与研究笔记库既不是处处连通的稠密图，也不是均匀孤立的稀疏图，而是与卢曼（Niklas Luhmann）卡片盒笔记法（Zettelkasten）自底向上涌现机制高度同构的**核心-边缘（Core-Periphery）与社区簇结构**——核心主题内部围绕高频演进概念自然聚拢成局部稠密集群，而不同主题集群之间与早期草稿区则保持宏观稀疏。
-- **架构推论**：治理系统与语义检索插件**必须同时处理稀疏与稠密两种局部状态**，不能把在某一密度区间调优的静态惩罚权重直接套用到整个仓库。
-- **被否决的误区**：不能假设自底向上涌现天然无漂移。多人协作与 AI 辅助编程中，缺乏外部提醒的自底向上生长会持续制造未连边的近重复副本与隐式耦合，因此系统必须顺应混合密度形态、分别在稀疏区与稠密区提供互补能力。
+### Insight 1: Evolving Knowledge Graphs Are Macro-Sparse yet Locally Dense
 
-### 洞见 2：同一批内容允许以“双层语义图（稀疏强契约 × 稠密弱关联）”合理共存，并按生命周期分层使用与约束
+- **Core Finding**: Real specification and Zettelkasten networks form **core-periphery and community-cluster topologies** — dense around actively evolving domain concepts and sparse across inter-topic bridges and early drafts — so static global graph penalties tuned for one density regime fail in the other.
 
-- **核心判断**：同一组文档节点集合 $V$，按**边语义的强弱与粒度**可以合法投影为两套并存图结构——而非对同一相似度矩阵做任意阈值截断：
-  - **稀疏强契约层（`G_contract`）**：仅承载“上游变更会导致下游逻辑前提失效”的有向规范依赖（如 `depends_on`、PEP 元信息头 `Requires / Replaces / Superseded-By`、文档到代码稳定边界的显式锚点）。
-  - **稠密弱关联/引用层（`G_ref`）**：承载概念参照、背景沿革、正文交叉引用与双向联想链接（如 `:pep:` 正文引用、`[[WikiLink]]`、语义检索召回的高相似候选）。
-- **如何区分（静态分层 × 运行时局部判态）**：
-  1. **静态建模层**：按边类型严格区分强契约边与弱关联边；
-  2. **运行时观测层**：不依赖全库全局密度，而是观测候选节点对的局部邻域特征（已知度、是否位于同一连通分量、局部传递闭合率 / 共同邻居数），区分局部稀疏态与局部稠密态。
-- **如何使用（职责正交分工）**：
-  - **稀疏层 / 局部稀疏态**：强契约层通过单向声明自动转置（`G → G^T`）承担确定性影响传播与低误报共变触发；在局部稀疏区，语义检索以**高召回发现跨簇隐式关联**为主，不应施加依赖共同祖先重叠的图罚分。
-  - **稠密层 / 局部稠密态**：弱关联层绝不升级为刚性同步门禁（防止警报疲劳），而是用于主题社区导航，并在局部稠密集群内作为图拓扑过滤信号（`+Graph`）抑制高频领域词汇引发的纯向量假阳性（压低 FPR）。
-- **全生命周期约束（4 阶段防退化边界）**：
+- **Rejected Fallacy**: Bottom-up emergence without external linting does not self-heal; under multi-session AI-assisted authoring it steadily accumulates unlinked near-duplicates and implicit coupling.
+
+### Insight 2: Two Coexisting Semantic Graph Layers (`G_contract` × `G_ref`) Across Four Lifecycle Stages
+
+- **Dual Projection over One Node Set $V$**:
+  - **Sparse Contract Graph (`G_contract`)**: Acyclic directed dependencies where upstream edits can invalidate downstream premises (`basis`, `anchors`).
+  - **Dense Reference Graph (`G_ref`)**: Conceptual cross-references, background citations, and associative `mentions` links (`[[WikiLink]]`, `:pep:`) that aid navigation and intra-cluster retrieval denoising without triggering blocking gates.
+
+- **Four-Stage Lifecycle Guardrails**:
 
 ```text
-阶段 1 · 探索期（自然稀疏）
-  约束：零强制建链门禁，不阻断草稿自由生长
-  策略：周期性用长上下文语义检索发现未建链高相似孤岛，辅助自底向上聚簇
-
-阶段 2 · 收敛期（局部变稠密 → 双层严格分流）
-  约束：① 强契约层 G_contract 保持稀疏与有向无环（DAG），禁止将背景提及混入硬依赖；
-        ② 弱关联层 G_ref 允许局部稠密，但仅作非阻断提示与检索降噪，并防单点超级枢纽泛滥；
-        ③ 对高相似未连边近重复文档，提醒作者合并或显式建链，防多份旧副本形成冲突真值。
-  策略：簇内启用图拓扑过滤压低误报；跨簇仍依靠上下文语义检索发现远距离关联
-
-阶段 3 · 实现期（代码作为文档部分无歧义复述接入）
-  约束：① Doc ↔ Code 跨层锚点必须保持稀疏，只锚定稳定接口、模块入口或核心配置，
-           严禁密铺到内部私有函数；
-        ② 禁止以双编码器余弦相似度充当逻辑矛盾裁判。
-  策略：带稳定锚点走确定性 Git 共变检查；无锚点纯自然语言架构文档退化至 BM25 + 上下文检索兜底
-
-阶段 4 · 归档期（演化替换与隔离）
-  约束：被替代的历史规范仅保留单向追溯，禁止被活跃强契约层依赖，并从活跃检索候选池隔离。
+Stage 1 · Exploration (Naturally Sparse)
+  Rule: Zero mandatory link gates; periodic long-context retrieval surfaces unlinked similar islands.
+Stage 2 · Convergence (Locally Dense → Dual-Layer Split)
+  Rule: Keep G_contract sparse and acyclic (DAG); allow local density in non-blocking G_ref while flagging unlinked near-duplicates.
+Stage 3 · Implementation (Code Connected as Restatement)
+  Rule: Anchor Doc ↔ Code sparsely at stable module/interface boundaries only; never use bi-encoder cosine as a contradiction judge.
+Stage 4 · Archival (Monotonic Supersession)
+  Rule: Retired specs retain historical links only, cannot be depended on by active contracts, and leave active retrieval pools.
 ```
 
-### 洞见 3：代码并非等同于文档，而是文档中可操作子集的“更具体、无歧义但过指定（Over-specified）的复述”
+### Insight 3: Code Is an Unambiguous, Over-Specified Restatement of an Operational Subset of Docs
 
-- **核心判断**：自然语言规格文档与可执行源代码位于同一系统意图沿**形式化连续谱（Formalization Spectrum）**的不同表达层。代码以机器可执行、无歧义的形式（类似精确伪代码）复述了文档中的**行为与接口子集**，但二者**不能直接划等号**：
-  - **文档独有部分（意图与约束）**：设计动机、业务硬约束、否决方案的理由、非功能边界以及“什么是预期行为 vs 什么是缺陷”，代码本身无法自证。
-  - **代码独有部分（过指定实现细节）**：内存管理、缓存、私有辅助函数、日志与格式排版等被文档有意抽象掉的底层实现细节。
-- **与洞见 2 的直接耦合（为什么这决定了系统架构）**：
-  1. **微内核同构建模**：正因代码复述了文档的部分契约，在 `@reactor/core` 的抽象层可以将 `Doc ↔ Doc` 与 `Doc ↔ State` 统一为同一套 `Node / Location / Edge` 与单向转置（`G → G^T`）原语。
-  2. **跨层稀疏桥 × 代码内稠密图**：代码内部因过指定细节而天然形成稠密的调用与类型图（由编译器确定性校验）；但跨越文档与代码的锚点桥必须刻意稀疏在“被复述的契约外壳”上。
-  3. **跨模态鸿沟与重构噪音的统一解释**：代码的过指定特性既造成纯文本跨层检索时的词汇稀释（解释 `ArDoCo` 追踪难度），也造成文件级 Git 共变检测中的“良性内部重构误报”（改动了过指定内部实现而未触动被复述的契约）。文档中内嵌的接口签名、数据结构定义与伪代码块，则扮演了缩小这一鸿沟的半形式化中间层。
+- **Formalization Spectrum Asymmetry**: Prose specifications and executable code sit at different points along a formalization spectrum without being equivalent:
+  - **Doc-Exclusive Content**: Intent, domain constraints, rejected designs, and what constitutes expected behavior versus a bug.
+  - **Code-Exclusive Content (Over-Specification)**: Memory layout, caching, private helpers, formatting, and low-level control flow deliberately abstracted out of prose.
 
----
+- **Architectural Consequences**: (1) `@reactor/core` models `Doc ↔ Doc` and `Doc ↔ State` isomorphically via `Node / Location / Edge`; (2) `Doc ↔ Code` anchors must target stable contract shells while leaving dense internal call graphs to compilers; and (3) over-specification explains both cross-modal lexical dilution on `ArDoCo` and benign internal-refactor false positives under whole-file Git co-change checks.
 
-## 3. 后果、边界与回滚原则
+## 3. Restraint Boundary & Reversible Plugin Path
 
-- **当前阶段的克制边界**：以上三条洞见作为长期架构方向沉淀，**不触发**对冻结微内核 `@reactor/core` 的任何修改，也不在 M1 基线阶段引入动态生命周期状态机、本地自适应图门控或语法树（AST）级代码解析器。
-- **可逆演进路径**：未来落地时，所有新能力均须作为独立可选插件叠加在既有微内核之外——例如：将局部密度自适应图门控封装在语义探头插件的可选策略中，将 AST 导出符号变更过滤封装为独立的代码状态提取插件；若实证收益不及预期，直接卸载对应插件即可零成本回滚，不污染底板。
+- **M1 Restraint**: None of these insights alter the frozen `@reactor/core` substrate or introduce dynamic lifecycle state machines, local density gating, or AST parsers into M1 baseline code; every future mechanism lands as an optional, cleanly removable plugin.
 
----
+## 4. Open Empirical Questions (Post-M1)
 
-## 4. 待验证开放问题（Post-M1）
-
-- [?Q01-LOCAL-DENSITY-GATING: 在语义检索×图融合插件中，按节点局部度或连通分量特征动态开关图拓扑罚分，能否在不损失高密度图降误报收益的前提下消除极稀疏图上的排序回落？]
-- [?Q01-DUAL-LAYER-EDGE-SCHEMA: 未来在插件生态中同时维护强契约边（G_contract）与弱引用边（G_ref）时，应如何通过既有 Edge 类型元数据区分两层而不扩大 @reactor/core 原语集合？]
-- [?Q01-AST-CONTRACT-BOUNDARY: 在 Doc ↔ Code 共变检测中，引入接口/导出符号级 AST 变更过滤相比文件级 Git 共变，能否显著降低良性内部重构引发的误报率而不漏检真实契约变更？]
+- [?Q01-LOCAL-DENSITY-GATING: Can conditioning graph topological penalties on local node degree or component transitivity preserve false-positive reduction in dense clusters without hurting ranking on sparse subgraphs?]
+- [?Q01-DUAL-LAYER-EDGE-SCHEMA: How should plugins distinguish strong contract edges (G_contract) from weak reference edges (G_ref) via existing Edge metadata without expanding @reactor/core primitives?]
+- [?Q01-AST-CONTRACT-BOUNDARY: In Doc ↔ Code co-change checks, how much does exported-symbol AST signature filtering reduce benign internal-refactor false positives without missing true contract changes?]

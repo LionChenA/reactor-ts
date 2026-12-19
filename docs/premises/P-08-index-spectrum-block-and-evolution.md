@@ -4,80 +4,64 @@ kind: premise
 subkind: model
 phase: exploring
 ---
-# P-08 · Index 的对应方式、表示谱、block 级寻址与演进方向
+# P-08 · Index Correspondence Modes, Representation Spectrum, Block Addressing & Evolution
 
-> **定位**：`P-07` 定义了 Index 是什么，本前提讨论 Index 应该长什么样 [basis:: [[P-07-state-index-model#^4c19a0]]]。
-> 它回答四个问题：Index 以哪些方式对应 State，Index 有哪些组织形态，寻址粒度应该多细，以及 Index 如何表达 State 的未来。
-> 标注规则同 `P-07`；历史参考源自前序原型 `agent-reactor` V1.2 文档（只读）。
+> Language: **English** | [简体中文](../zh-CN/premises/P-08-index-spectrum-block-and-evolution.md)
 
-## 1. Index 对应 State 的四种方式
+> **Scope**: Building on `P-07`'s definition of the Index Graph [basis:: [[P-07-state-index-model#^4c19a0]]], this premise specifies how Index nodes correspond to Executable State, how representation quality matures from L0 to L4, why single-line block addressing is required, and where plugin seams sit.
+> Evidence tags follow `P-07`; historical comparisons reference predecessor `agent-reactor` V1.2 documentation (read-only).
 
-| 方式 | 时态 | 例子 | 代码侧对应物 |
+## 1. Four Modes of Index-to-State Correspondence
+
+| Mode | Temporal Orientation | Typical Examples | Counterpart in Code |
 | :--- | :--- | :--- | :--- |
-| **复述（restates）** | 现在 | spec 中的接口签名、数据结构、行为约定 | 有；代码是它的过指定版本（`Q-01` 洞见 3） |
-| **约束（constrains）** | 跨时态 | 设计动机、业务硬约束、否决理由、非功能边界 | 无直接对应，但限定代码的可行空间 |
-| **规划（plans）** | 未来 | issue、todo、路线图、待改的接口 | 指向尚不存在或即将改变的代码 |
-| **追溯（records）** | 过去 | 已取代的规范、被证伪的试错 | 指向已不存在的旧代码或旧 Index |
+| **Restates** | Present | Interface signatures, data invariants, behavioral contracts in a spec | Direct counterpart; code is its over-specified implementation (`Q-01` Insight 3) |
+| **Constrains** | Cross-temporal | Architectural rationale, hard domain bounds, rejected alternatives | No 1:1 symbol, but bounds the space of admissible implementations |
+| **Plans** | Future | Open issues, inline todos, roadmaps, planned API migrations | Targets code that does not yet exist or is scheduled to change |
+| **Records** | Past | Superseded specifications, falsified experiments | Targets retired code or superseded Index documents |
 
-- `[假设 H4]` 四种方式需要不同的维护规则。
-  复述关系在被锚定的代码变动时应报过期；约束关系只在它所约束的契约变动时提醒。
-  规划关系在代码实现后应当闭合或转为复述；追溯关系只读，禁止被活跃契约依赖（对应 `Q-01` 阶段 4）。
-- **推论与首版默认关系词表（2026-12-13 暂定基线）**：`S-01` 中 `Edge.rel` 是完全开放的字符串，足以承载上述方式而无需扩展核心原语。
-  标准内置插件默认提供五类初始关系词表：`basis`（强契约因果依赖/约束）、`anchors`（文档块↔代码契约复述）、`plans`（`issue/todo` 演进规划）、`supersedes`（历史追溯替代）与 `mentions`（普通 `[[WikiLink]]` 弱关联提及）；该词表作为可替换 Preset 而非硬编码枚举（扩展边界见 §5）。
+- `[Hypothesis H4]` Each correspondence mode demands distinct lifecycle rules: restatement anchors flag drift when anchored code mutates, planning links must convert or close upon task completion, and historical records remain read-only without active contract dependents (`Q-01` Stage 4).
 
-## 2. 表示谱：同一份 Index 可以有不同的组织质量
+- **Default Five-Relation Vocabulary**: `S-01`'s open `Edge.rel: string` supports all four modes without kernel expansion via five replaceable preset relations in `@reactor/builtins`: `basis` (acyclic contract dependency), `anchors` (block-to-code restatement), `plans` (open tasks and code `TODO` back-references), `supersedes` (monotonic replacement), and `mentions` (untracked navigation links).
 
-| 层级 | 形态 | 主要缺陷 |
+## 2. Representation Spectrum (L0 → L4)
+
+| Level | Structural Form | Primary Limitation |
 | :--- | :--- | :--- |
-| **L0** | 无 Index，只有代码注释与提交信息 | 没有过去与未来，只剩现在 |
-| **L1** | 单文件：一个 README 或一篇大文档装下全部内容 | 一个地址承载多个观点；局部引用连带整篇，局部改动让整篇陪绑过期 |
-| **L2** | 多文件平铺，文件级链接 | 拆了文件但没有分工，链接无类型 |
-| **L3** | 分层分工：premise / research / question / decision / spec / issue，文件级单向依赖 | 粒度停在文件；reactor-ts 与 agent-reactor V1.2 当前都处在这一层 |
-| **L4** | 按需 `^slug-id` block 级寻址 + 类型化双向链，代码侧反向关系由工具计算 | 目标形态；已通过按需锚定晋升收敛身份机制（§3） |
+| **L0** | No Index; source comments and commit messages only | Captures only the present; rationale and roadmap vanish |
+| **L1** | Single monolithic README or design doc | Coarse single URI; local edits invalidate every consumer |
+| **L2** | Flat multi-file Markdown notes with untyped links | No role separation or edge semantics |
+| **L3** | Typed document roles (`premise / research / spec / question / issue`) with file-level edges | File-level digests still cause whole-document false-positive staleness |
+| **L4** | On-demand single-line `^slug-id` block addressing + typed outgoing edges transposed by tooling | Target M1 form; eliminates whole-file collateral invalidation (§3) |
 
-- `[假设 H5]` 在 Day-0 相伴成长前提（`P-06`）下，新项目无需第一天就写成 L4，Linter 应支持文档随代码从 L1/L2 渐进生长到 L3/L4（存量成熟老仓的冷启动回填暂不纳入首期与 Demo 范围）。
-  这延续 `P-04` 的“面向全部 `.md`、插件收口准入”，避免在项目初期强征结构完备性税。
-- **推论：** 表示层级本身可以作为 Index 健康度的一个维度，对应 V1.2 `Q-09` 的 `S_struct`（结构无腐蚀）与 `S_emerge`（内聚与涌现）。
+- `[Hypothesis H5]` Under Day-0 co-evolution (`P-06`), repositories should grow organically from L1/L2 drafts into L3/L4 block-governed graphs without paying upfront structural taxes on Day 0 (`P-04`).
 
-## 3. 寻址粒度：block 级，而非文件级
+## 3. Addressing Granularity: Single-Line Block Citations over Whole Files
 
-- `[事实]` 当前 `S-01` 的 `Node` 以文件为单位（`uri` 加 `digest`），git-reactor V1.2 的 `depends_on` 与 `ack` 也是文件级。
-  `Location` 已带可选的 `anchor` 与行号，能表达文件内位置，但没有块级指纹。
+- `[Fact]` `S-01` models `Node` at file granularity (`uri` + file `digest`) while providing optional `Location.anchor` and line bounds without hardcoding block digest mechanics into `@reactor/core`.
 
-- **文件级粒度有三个结构性问题。**
-  第一，原子寻址失败：Matuschak 指出原子性的本质是可寻址性，一篇写了六个观点的文档只有一个地址（V1.2 `R-09` §3）。
-  第二，过期误报：改动一句话，整篇的全部下游都被标为陈旧，即 V1.2 `Q-12` 所说的“整篇陪绑失步”。
-  第三，code ↔ doc 锚点不精确：一个函数应当锚到描述它的那一段，而不是整篇 spec。
+- **Three Structural Failures of File-Level Addressing**: (1) loss of atomic addressability when one document holds multiple claims (Matuschak; V1.2 `R-09` §3); (2) collateral staleness across all downstream dependents when a single unreferenced paragraph is edited (V1.2 `Q-12`); and (3) imprecise `code ↔ doc` anchoring when a function anchors to an entire specification file.
 
-- **已拍板方案：每行一句 + 按需同一行 `^slug-id` 锚定晋升与五类可插拔关系词表（2026-12-13 人类确认）**。 ^8e5b24
-  承接 V1.2 `D-07` 与 `Q-12` 的“每行一句（Semantic Line Breaks）”规范，自然段与列表项均可拆解为单行单句的原子陈述，默认零机器 ID 污染；**仅当某一句断言或待办成为强契约边（`basis`）或代码契约锚点（`anchors`）的端点时**，才在该行末尾附加可读短标签 `^slug-id`（实现单句级 Block Citation）。
-  外置 `.reactor/` 账本**严格只截取 `^slug-id` 所在的同一物理行**独立计算摘要：同文件内上下任意其他行的增删改绝不污染该行摘要（零多行 AST 歧义，直接对齐单行 `git diff` 与 `Q-02` 零跳早停截断）。
+- **Ratified Design: Semantic Line Breaks + On-Demand Single-Line `^slug-id` Promotion (2026-12-13)**. ^8e5b24
+  Prose follows Semantic Line Breaks (one sentence per physical line) with zero machine IDs by default; a trailing `^slug-id` is attached **only when a specific statement becomes the endpoint of a tracked `basis` or `anchors` contract edge**.
+  The external `.reactor/ledger.toml` hashes **strictly that single physical line** (after stripping the trailing `\s+\^slug-id\s*$`), guaranteeing 0% false positives when neighboring lines change and aligning 1:1 with single-line `git diff` hunks and `Q-02` early cutoff.
 
-- **推论：block 级寻址完全落在插件层。**
-  块地址直接复用 `S-01` 的 `Location.anchor`（如 `#^slug-id` 或 `#heading`），块级指纹存于外置账本插件，零核心原语膨胀。
+- **Plugin-Only Realization**: Block addresses reuse `Location.anchor` (`#^slug-id`) and block digests reside in `LedgerService`, adding zero primitives to `@reactor/core`.
 
-## 4. Index 必须能表达 State 的演进方向
+## 4. Representing Future State Evolution (`plans`)
 
-- `[假设 H7]` 规划类 Index（issue、todo）应当与代码建立双向可查的链接。
-  Index 侧写明要改哪里；代码侧能反查到是哪个 issue 或 todo 在要求它改。
-- `[事实]` agent-reactor V1.2 已有 `kind: issue`（`subkind: bug | todo | plan`，带 `state`），但 issue 只链接文档，不链接代码位置。
-- **声明方向分工（2026-12-13 暂定基线，遵循 `P-04` 单向声明）**：规划关系主声明在 `doc` 侧（`issue` 或行内 `- [ ]` 以标准 Markdown 链接指向目标代码路径/符号）；同时允许作者在写代码当下于源码注释留 `TODO(Doc#^slug-id)`，由代码提取插件只读扫描并反向汇入双向查询视图（严守 `P-06` 对代码只读且不重复手写双份，后续可按实践调整）。
-- **推论：规划关系的闭合是状态机 Linter 的天然检查点（对应 `P-07` §4 方案 3）。**
-  代码实现并宣告 `issue/todo` 完成后，规划关系应当转为复述关系；长期未闭合的规划是一个健康度信号。
+- `[Hypothesis H7]` Planning nodes (`issue` documents and `- [ ]` tasks) require bidirectional traceability with code: prose declares intended code targets via standard Markdown links, while source files may carry read-only `TODO(Doc#^slug-id)` comments scanned by an extractor plugin and transposed into `inspect` queries.
 
-## 5. 由实践摩擦提炼的三处插件化扩展点（对齐 `S-01`）
+- **Natural Closure Checkpoint**: Converting completed `- [ ] → - [x]` `plans` edges into `[anchors:: ...] ^slug-id` restatements or resolving code `TODO` markers forms a deterministic closure invariant (`P-07` §4 Option 3).
 
-本轮设计收口与治理自举中的三处真实摩擦，恰好对应 `@reactor/core` 无需改内核即可开放的三条插件扩展接缝：
+## 5. Three Plugin Extension Seams Validated by Self-Hosting (`S-01` Aligned)
 
-1. **可插拔关系词表与本体描述符（消除 `I-02` 硬编码本体摩擦，支撑关系词表演进）**：
-   - V1.2 将 `subkind` 与边语义焊死在枚举中导致扩充受阻；`reactor-ts` 利用开放的 `Edge.rel: string`，把“五类默认关系名及其传播/闭合属性（是否要求 DAG 无环、是否触发一跳 `stale`、是否在 `--close` 要求转化）”抽象为声明式 **Relation Registry 服务/配置**。
-   - 后续调整现有五类关系，或为 `Q-02` 远期形式化层新增 `formalizes / proves`、为测试验收新增 `verifies` 关系时，仅需扩展词表配置或挂载新插件。
-2. **多语法与多语言 `stage.extract` 提取器累加插座（支撑代码侧只读反查与异构载体）**：
-   - 依托 `S-01` `extract` 阶段的多插件累加机制，Markdown 行内关系提取、不同编程语言（TS / Python / Rust 等）源码注释中的 `TODO(Doc#^slug-id)` 只读反查、乃至未来代码导出符号外壳或 `.lean` 规格锚点提取，均按文件类型拆为独立轻量提取插件按需拼装。
-3. **只读管道外的“锚点自动晋升与跨文件重构”写辅助（化解打标与文档合并/裂变摩擦）**：
-   - 针对人工维护 `^slug-id` 及文档合并成长文、长文拆分为多节点（L1↔L4 演进）时的断链摩擦，依托仓内唯一的 `^slug-id` 逻辑身份，可在 `S-01` 只读检查管道之外扩展显式写辅助命令/插件（如建链时自动为目标块补写 `^slug-id`，以及文件拆分/重命名时按 `^slug-id` 自动重写全仓引用路径）。
+1. **Configurable Relation & Vocabulary Registry (Resolving `I-02`)**: `reactor.toml` exposes open `[vocab]` (`phases`, `kinds`, `subkinds`) and declarative `[relations.<name>]` descriptors (`kind`, `acyclic`, `staleHop`, `tracked`, `closeGate`, `forbidActiveDependents`) over `Edge.rel: string` without kernel enums.
 
-## 6. 已审定收口记录（零开放空洞，保持 `exploring` 待统一升 `stone`）
+2. **Composable Multi-Language `stage.extract` Slots**: Markdown relation extraction, comment-aware `TODO(Doc#^slug-id)` scanning across languages, and future AST exported-signature or `.lean` extractors compose additively as independent `extract` plugins.
 
-- **已决（2026-12-13）**：原空洞 `P08-BLOCK-BOUNDARY` 与 `P08-BLOCK-IDENTITY` 已由人类拍板采用“按需 `^slug-id` 锚定晋升”（见 §3）。
-- **已决（2026-12-13）**：原空洞 `P08-PLAN-LINK-SIDE` 与 `P08-REL-VOCABULARY` 已确立首版暂定基线（`doc` 侧主声明 + `code` 侧 `TODO` 只读反查；默认五类关系词表），并通过 §5 可插拔关系注册表与提取器接缝保留后续演进弹性。
+3. **Out-of-Pipeline Write-Assist Commands (M2 Roadmap)**: Because `@reactor/core` is strictly read-only, ergonomic helpers such as automatic `^slug-id` insertion and cross-file `relink` refactoring on document split/rename live cleanly as explicit CLI write utilities outside the three-stage pipeline.
+
+## 6. Ratified Closures (2026-12-13)
+
+- **Resolved**: Former holes `P08-BLOCK-BOUNDARY`, `P08-BLOCK-IDENTITY`, `P08-PLAN-LINK-SIDE`, and `P08-REL-VOCABULARY` are closed by on-demand single-line `^slug-id` block citations (§3), unidirectional `doc` plans plus read-only `TODO` scanning (§4), and the configurable relation registry (§5).
