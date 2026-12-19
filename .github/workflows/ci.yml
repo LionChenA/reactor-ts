@@ -40,3 +40,33 @@ jobs:
             echo "::error::platform API import inside @reactor/core"
             exit 1
           fi
+
+      - name: Bilingual docs parity check
+        run: |
+          bun -e '
+            import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+            import { join } from "node:path";
+            const walk = (d, b = "") => readdirSync(d).flatMap((e) => {
+              if (e === "zh-CN" || e === "LICENSE") return [];
+              const p = join(d, e), r = b ? `${b}/${e}` : e;
+              return statSync(p).isDirectory() ? walk(p, r) : e.endsWith(".md") ? [r] : [];
+            }).sort();
+            const blocks = (s) => [...s.matchAll(/\s\^([a-zA-Z0-9][a-zA-Z0-9-_]*)\s*$/gm)].map((m) => m[1]).sort().join(",");
+            const en = walk("docs"), zh = walk("docs/zh-CN");
+            if (JSON.stringify(en) !== JSON.stringify(zh)) {
+              console.error("Bilingual docs file list mismatch:", { en, zh });
+              process.exit(1);
+            }
+            for (const f of en) {
+              const enTxt = readFileSync(join("docs", f), "utf8");
+              const zhTxt = readFileSync(join("docs/zh-CN", f), "utf8");
+              if (/^reactor:\s*true\s*$/m.test(zhTxt)) {
+                console.error(`Mirror docs/zh-CN/${f} must not set reactor: true`);
+                process.exit(1);
+              }
+              if (blocks(enTxt) !== blocks(zhTxt)) {
+                console.error(`Block ^slug-id mismatch between docs/${f} and docs/zh-CN/${f}:`, blocks(enTxt), "vs", blocks(zhTxt));
+                process.exit(1);
+              }
+            }
+          '
