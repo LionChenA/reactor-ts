@@ -3,9 +3,7 @@
 > 语言：[English](../README.md) | **简体中文**
 
 > **定位**：本目录承载 `reactor-ts`（自然语言编程状态机 Linter）的前提假设、技术调研、微内核与 M1 工程规格、开放研究问题与执行工单。
-> **治理状态说明**：本目录已按 [`S-02`](./specs/S-02-m1-demo-linter-and-ledger-spec.md) 切换为本仓 `@reactor/cli`（`reactor`）自举治理模式（极简 frontmatter + 单行块级寻址 + `.reactor/ledger.toml` 外置双哈希水位线账本）；关于可追溯性链接的语法与 Token 开销、有向图稀疏性与链接生命周期管理以及去中心化插件配置的开放研究问题完整持久化于 [`Q-03`](./questions/Q-03-link-ergonomics-density-and-plugin-config.md)。
-
----
+> **治理状态说明**：`docs/` 下的主英文文档（`reactor: true`）由本仓 `@reactor/cli`（`reactor`）按 [`S-02`](./specs/S-02-m1-demo-linter-and-ledger-spec.md) 对照 `.reactor/ledger.toml` 自举治理（`docs/zh-CN/` 为 `reactor: false` 的 1:1 简体中文镜像）；关于可追溯性链接的语法与 Token 开销、有向图稀疏性与链接生命周期管理以及去中心化插件配置的开放研究问题完整持久化于 [`Q-03`](./questions/Q-03-link-ergonomics-density-and-plugin-config.md)。
 
 ## 1. 概念与演进拓扑总览
 
@@ -28,15 +26,13 @@
         ├──► 【路线与执行工单 docs/issues/】
         │      ├─ I-01 已拍板总路线图：M1 Demo 四步闭环、M1–M4 分期演进与 Core/内建/外置插件落位计划表
         │      ├─ I-02 旧版 git-reactor 硬编码本体限制记录及插件层消解归档（state: done）
-        │      └─ I-03 M1 分波次开发、独立 Subagent 审校与 Wave 4 自举切换计划
+        │      └─ I-03 M1 分波次开发、独立 Subagent 审校与 Wave 4 自举切换计划（state: done）
         │
         └──► 【开放指引研究问题 docs/questions/（保留开放空洞，拒绝未实证拍板）】
                ├─ Q-01 宏观稀疏×局部稠密双层图治理、局部密度门控与“代码作为文档过指定复述”（M2/M3）
                ├─ Q-02 防摩擦爆炸与防级联雪崩：早期截断、可复用 Rule 算子词表与 Lean 等高阶形式化特性（M4）
-               └─ Q-03 可追溯性链接的语法与 Token 开销、有向图稀疏性与链接生命周期管理、以及去中心化插件配置（M1.1–M3）
+               └─ Q-03 可追溯性链接的语法与 Token 开销、有向图稀疏性与链接生命周期管理、以及去中心化插件配置（M2–M3）
 ```
-
----
 
 ## 2. 分层目录清单
 
@@ -61,9 +57,13 @@
 ### 2.3 路线与执行工单层（`docs/issues/`）
 - [`I-01-demo-mvp-and-evolution-roadmap.md`](./issues/I-01-demo-mvp-and-evolution-roadmap.md)：M1 Demo 四步闭环、M1–M4 演进路线图与 Core/内建/外置插件构成落位表。
 - [`I-02-git-reactor-ontology-limits.md`](./issues/I-02-git-reactor-ontology-limits.md)：旧版 V1.2 硬编码 `subkind` 与前提无出边限制的消解记录（已闭合 `state: done`）。
-- [`I-03-m1-execution-and-cutover-plan.md`](./issues/I-03-m1-execution-and-cutover-plan.md)：M1 Wave 0–Wave 4 分波次开发、Subagent 审核门禁、6 场景 E2E 与本仓自举切换清单。
+- [`I-03-m1-execution-and-cutover-plan.md`](./issues/I-03-m1-execution-and-cutover-plan.md)：M1 Wave 0–Wave 4 分波次开发、Subagent 审核门禁、6 场景 E2E 与本仓自举切换清单（`state: done`）。
 
 ### 2.4 开放指引研究问题层（`docs/questions/`）
 - [`Q-01-dual-density-lifecycle-and-code-as-restatement.md`](./questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md)：宏观稀疏×局部稠密双层图、局部密度门控与导出符号 AST 契约外壳（保留 3 个研究空洞）。
 - [`Q-02-anti-friction-cascade-cutoff-and-rule-operators.md`](./questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md)：早停截断、可复用 `Rule` 算子词表及 `Lean` 等高阶形式化核心特性（保留 4 个研究空洞）。
-- [`Q-03-link-ergonomics-density-and-plugin-config.md`](./questions/Q-03-link-ergonomics-density-and-plugin-config.md)：可追溯性链接的语法与 Token 开销、有向图稀疏性与链接生命周期管理、去中心化插件配置及 M1 代码审查实现缺陷记录（保留 4 个开放问题）。
+- [`Q-03-link-ergonomics-density-and-plugin-config.md`](./questions/Q-03-link-ergonomics-density-and-plugin-config.md)：可追溯性链接的语法与 Token 开销、有向图稀疏性与链接生命周期管理、去中心化插件配置及 M1 代码审查实现缺陷记录（保留 3 个开放问题与 M1 审校归档）。
+
+## 3. 许可说明
+
+`docs/` 目录下的全部设计文档（含 `docs/zh-CN/` 简体中文镜像）采用 [知识共享署名 4.0 国际许可协议（`CC-BY-4.0`）](../LICENSE) 授权；`docs/` 以外的源代码、示例与配置文件采用根目录 [`MIT` 许可证](../../LICENSE) 授权。

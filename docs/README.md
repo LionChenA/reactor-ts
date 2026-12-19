@@ -63,3 +63,7 @@
 - [`Q-01-dual-density-lifecycle-and-code-as-restatement.md`](./questions/Q-01-dual-density-lifecycle-and-code-as-restatement.md): Macro-sparse × locally-dense dual-layer graphs, local density gating, and exported AST contract boundaries (3 open questions).
 - [`Q-02-anti-friction-cascade-cutoff-and-rule-operators.md`](./questions/Q-02-anti-friction-cascade-cutoff-and-rule-operators.md): Early cutoff, reusable `Rule` operators, and `Lean` formal verification boundaries (4 open questions).
 - [`Q-03-link-ergonomics-density-and-plugin-config.md`](./questions/Q-03-link-ergonomics-density-and-plugin-config.md): Traceability link syntax/token overhead, directed graph sparsity lifecycle, and decentralized plugin configuration (3 open questions + resolved M1 review log).
+
+## 3. License
+
+All documentation under `docs/` (including Simplified Chinese mirrors under `docs/zh-CN/`) is licensed under the [Creative Commons Attribution 4.0 International (`CC-BY-4.0`)](./LICENSE) license. Source code, examples, and configuration outside `docs/` are licensed under the [MIT License](../LICENSE).
