@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run typecheck
+
+      - run: bun test
+
+      - run: bun run check:reactor
+
+      - name: Verify tag matches CLI version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          CLI_VERSION="$(bun packages/cli/src/index.ts --version)"
+          if [ "$TAG_VERSION" != "$CLI_VERSION" ]; then
+            echo "::error::Git tag version ($TAG_VERSION) does not match reactor --version ($CLI_VERSION)"
+            exit 1
+          fi
+
+      - name: Build cross-platform single-file binaries
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p release-assets stage
+          TARGETS=(
+            "darwin-arm64:bun-darwin-arm64"
+            "darwin-x64:bun-darwin-x64"
+            "linux-x64:bun-linux-x64"
+            "linux-arm64:bun-linux-arm64"
+          )
+          for entry in "${TARGETS[@]}"; do
+            LABEL="${entry%%:*}"
+            BUN_TARGET="${entry##*:}"
+            STAGE_DIR="stage/reactor-${VERSION}-${LABEL}"
+            rm -rf "$STAGE_DIR" && mkdir -p "$STAGE_DIR"
+            bun build packages/cli/src/index.ts \
+              --compile \
+              --target="$BUN_TARGET" \
+              --outfile "$STAGE_DIR/reactor"
+            chmod +x "$STAGE_DIR/reactor"
+            cp LICENSE "$STAGE_DIR/"
+            if [ -f THIRD_PARTY_NOTICES.md ]; then
+              cp THIRD_PARTY_NOTICES.md "$STAGE_DIR/"
+            fi
+            if [ "$LABEL" = "linux-x64" ]; then
+              GOT="$("$STAGE_DIR/reactor" --version)"
+              if [ "$GOT" != "$VERSION" ]; then
+                echo "::error::Compiled linux-x64 binary version ($GOT) != $VERSION"
+                exit 1
+              fi
+            fi
+            tar -C stage -czf "release-assets/reactor-${VERSION}-${LABEL}.tar.gz" "reactor-${VERSION}-${LABEL}"
+          done
+          (cd release-assets && sha256sum *.tar.gz > SHA256SUMS)
+          cat release-assets/SHA256SUMS
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            release-assets/*.tar.gz \
+            release-assets/SHA256SUMS \
+            --title "reactor-ts $GITHUB_REF_NAME" \
+            --generate-notes
