@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+title: "reactor-ts: A Deterministic State-Machine Linter for Natural-Language Programming"
+message: "If you use reactor-ts or its design specifications in your research or software, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Chen
+    given-names: Lion
+version: 0.1.0
+date-released: "2026-12-19"
+license: MIT
+keywords:
+  - software-traceability
+  - linter
+  - microkernel
+  - incremental-computation
+  - human-agent-collaboration
+  - documentation-drift
+abstract: >-
+  reactor-ts is a Git-native, deterministic state-machine linter built on a
+  platform-free TypeScript microkernel (@reactor/core) and standard plugins
+  (@reactor/builtins, @reactor/cli). It tracks fine-grained single-line document
+  blocks and source-code anchors through an external dual-hash ledger
+  (.reactor/ledger.toml), surfacing four-quadrant drift diagnostics and Paired
+  Anchor Diff audit cards at commit and review boundaries. Source code is
+  licensed under MIT; design documentation under docs/ is licensed under
+  CC-BY-4.0.
