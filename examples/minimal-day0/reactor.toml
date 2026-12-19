@@ -1,0 +1,6 @@
+version = 1
+
+[cohesion]
+enabled = true
+max_doc_lines = 120
+max_paragraph_sentences = 5

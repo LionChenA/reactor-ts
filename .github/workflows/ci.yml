@@ -28,6 +28,9 @@ jobs:
 
       - run: bun run check:reactor
 
+      - name: Minimal Day-0 example check
+        run: bun packages/cli/src/index.ts check --close --source fs --root examples/minimal-day0
+
       - name: Architecture boundary check
         run: |
           if grep -rnE "from ['\"]cordis['\"]|import ['\"]cordis['\"]" \

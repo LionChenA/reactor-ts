@@ -1,0 +1,21 @@
+base_code_tree = "b5660d1253b10e57"
+base_doc_tree = "cfd9fff52ddd6cf9"
+version = 1
+
+[blocks]
+"docs/P-01-reliability.md#^p01-cap" = "99476392ba94200e"
+"docs/S-01-retry-policy.md#^s01-backoff" = "6065fd8d5e7f5c80"
+
+[[edges]]
+from = "docs/S-01-retry-policy.md#^s01-backoff"
+from_digest = "6065fd8d5e7f5c80"
+rel = "basis"
+to = "docs/P-01-reliability.md#^p01-cap"
+to_digest = "99476392ba94200e"
+
+[[edges]]
+from = "docs/S-01-retry-policy.md#^s01-backoff"
+from_digest = "6065fd8d5e7f5c80"
+rel = "anchors"
+to = "src/retry.ts#L1-L12"
+to_digest = "419216ef21c1e130"

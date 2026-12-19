@@ -1,5 +1,8 @@
 version = 1
 
+[workspace]
+ignore_dirs = [".git", "node_modules", "target", "dist", "archive", "examples"]
+
 [cohesion]
 enabled = true
 max_doc_lines = 160
