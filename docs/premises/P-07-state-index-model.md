@@ -2,14 +2,14 @@
 reactor: true
 kind: premise
 subkind: model
-phase: exploring
+phase: stone
 ---
 # P-07 · Coupled Dual-Layer State Machine, Index Role & Relation Ownership
 
 > Language: **English** | [简体中文](../zh-CN/premises/P-07-state-index-model.md)
 
 > **Scope**: Formalizes the domain model hypotheses ratified on 2026-12-12 and 2026-12-13, building on `P-03` to resolve the apparent tension between `State` and `Index`.
-> Entries marked `[Fact]` cite verified evidence; entries marked `[Hypothesis]` remain falsifiable under `phase: exploring`.
+> Entries marked `[Fact]` cite verified evidence; entries marked `[Hypothesis]` record explicit domain-model assumptions ratified for the `v0.1.0` M1 baseline (`phase: stone`) and remain open to empirical falsification in M2–M4.
 > Historical lineage: predecessor `agent-reactor` V1.2 notes `Q-09` (`State = Code`, `Index = .md`), `Q-12` (inline typed links and `^block-id`), `Q-02` (issue nodes), and `R-09` (Zettelkasten atomic addressing).
 
 ## 1. Core Model: Dual-Layer State Machine & Session-Driven Transitions

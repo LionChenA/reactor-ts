@@ -2,7 +2,7 @@
 reactor: true
 kind: premise
 subkind: rq
-phase: exploring
+phase: stone
 ---
 # P-03 · North Star & Core Research Question
 

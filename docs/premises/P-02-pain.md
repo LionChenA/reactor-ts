@@ -2,7 +2,7 @@
 reactor: true
 kind: premise
 subkind: pain
-phase: exploring
+phase: stone
 ---
 # P-02 · Observed Core Pain Points
 

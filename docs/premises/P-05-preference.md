@@ -2,7 +2,7 @@
 reactor: true
 kind: premise
 subkind: preference
-phase: exploring
+phase: stone
 ---
 # P-05 · Design Preferences & Form-Factor Stance
 

@@ -3,7 +3,7 @@ reactor: false
 translation_of: "docs/premises/P-03-rq.md"
 kind: premise
 subkind: rq
-phase: exploring
+phase: stone
 ---
 # P-03 · 北极星与核心问题
 

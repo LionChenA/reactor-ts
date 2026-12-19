@@ -8,14 +8,14 @@
 ## 1. Conceptual & Evolutionary Topology
 
 ```text
-[Premises docs/premises/ · P-01..P-08 (phase: exploring)]
+[Premises docs/premises/ · P-01..P-08 (phase: stone)]
   ├─ Context & Pain : P-01 Day-0 human-agent co-evolution ── P-02 Four drift, friction & cascade pain points
   ├─ North Star     : P-03 State-machine linter (Layer A Object / Layer B Evolution / Layer C Lifecycle + self-reference)
   ├─ Stance & Bounds: P-04 Minimal core & unidirectional edges ── P-05 Git-native stateless CLI ── P-06 Day-0 & fast/slow bounds
   └─ State & Index  : P-07 (subkind: model) Coupled dual-state machine, (H_doc, H_code) waterlines & Option-3 closure
                        └──► P-08 Four correspondence modes, L0–L4 spectrum, single-line ^slug-id blocks & plugin seams
         │
-        ├──► [Research & Specifications docs/research/ & docs/specs/]
+        ├──► [Research & Specifications docs/research/ & docs/specs/ (phase: stone)]
         │      ├─ R-01 Cordis v4 capability bounds & Bun 1.4.2 compatibility benchmarks (phase: stone)
         │      ├─ R-02 Plugin-driven microkernel paradigm & Core/Plugin design guide (phase: stone)
         │      ├─ R-03 Internalized V1.2 light frontmatter, single-line block & TOON v4.4 contracts (phase: stone)

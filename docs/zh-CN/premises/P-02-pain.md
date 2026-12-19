@@ -3,7 +3,7 @@ reactor: false
 translation_of: "docs/premises/P-02-pain.md"
 kind: premise
 subkind: pain
-phase: exploring
+phase: stone
 ---
 # P-02 · 观察到的核心痛点
 

@@ -2,7 +2,7 @@
 reactor: true
 kind: premise
 subkind: model
-phase: exploring
+phase: stone
 ---
 # P-08 · Index Correspondence Modes, Representation Spectrum, Block Addressing & Evolution
 

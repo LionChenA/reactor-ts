@@ -95,4 +95,4 @@ export interface RunResult {
   - `P-03 / P-07` 定义的**自然语言状态（Intentional State / Index Graph）**在内核中对应 `Node.kind: "doc"`；**可执行状态（Executable State）**对应物理分类标签 `Node.kind: "state"`（零额外内核概念）。
   - `P-08` 拍板的**按需 `^slug-id` 块级寻址**直接承载于 `Location.anchor`（如 `#^slug-id`），五类可插拔关系词表（`basis / anchors / plans / supersedes / mentions`）直接承载于开放字符串 `Edge.rel: string`。
   - `P-07` 拍板的**外置双版本哈希水位线 `(base_doc, base_code)`、块摘要账本与方案 3 闭合检查**均完全归属外置插件与 CLI 模式，底板保持 100% 纯只读、零退出码硬编码。
-- **相态边界纪律**：`docs/premises/P-01..P-08` 的全部开放空洞已于 2026-12-13 审定清零，现阶段统一维持 `phase: exploring`，待 `I-03` M1 自举交接重构时一并切换至新契约体系。
+- **相态边界纪律**：`docs/premises/P-01..P-08` 与 `docs/specs/S-01..S-02` 已完成 M1 自举闭环并在 `v0.1.0` 发布基线统一升格为 `phase: stone` 冻结，开放研究问题 `Q-01..Q-03` 与演进路线图 `I-01` 保持 `phase: exploring`。

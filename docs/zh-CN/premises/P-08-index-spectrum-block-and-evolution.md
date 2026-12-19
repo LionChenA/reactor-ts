@@ -3,7 +3,7 @@ reactor: false
 translation_of: "docs/premises/P-08-index-spectrum-block-and-evolution.md"
 kind: premise
 subkind: model
-phase: exploring
+phase: stone
 ---
 # P-08 · Index 的对应方式、表示谱、block 级寻址与演进方向
 

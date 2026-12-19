@@ -1,7 +1,7 @@
 ---
 reactor: true
 kind: spec
-phase: exploring
+phase: stone
 ---
 # S-02 · M1 State-Machine Linter Light Frontmatter, Dual-Hash Ledger & CLI Engineering Specification
 

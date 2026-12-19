@@ -2,7 +2,7 @@
 reactor: true
 kind: premise
 subkind: philosophy
-phase: exploring
+phase: stone
 ---
 # P-04 · Minimalist Principles & Architectural Stance
 

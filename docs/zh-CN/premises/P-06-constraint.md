@@ -3,7 +3,7 @@ reactor: false
 translation_of: "docs/premises/P-06-constraint.md"
 kind: premise
 subkind: constraint
-phase: exploring
+phase: stone
 ---
 # P-06 · 硬边界与阶段约束
 

@@ -3,7 +3,7 @@ reactor: false
 translation_of: "docs/premises/P-05-preference.md"
 kind: premise
 subkind: preference
-phase: exploring
+phase: stone
 ---
 # P-05 · 价值偏好与形态取向
 

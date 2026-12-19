@@ -2,7 +2,7 @@
 reactor: true
 kind: premise
 subkind: context
-phase: exploring
+phase: stone
 ---
 # P-01 · Factual Context & Historical Lineage
 
@@ -16,4 +16,4 @@ phase: exploring
 
 - Both predecessor generations showed that hardcoding high-level methodology into the core before validating a minimal closure loop inflates complexity and maintenance friction.
 
-- **Ratified Closure (2026-12-13)**: Former open hole `P01-SCOPE-CHECK` is closed — M1 focuses strictly on single-repository, Day-0 co-evolving documentation and code driven by human-agent dialogue (`phase: exploring` pending final `stone` promotion).
+- **Ratified Closure (2026-12-13, Frozen `stone` for `v0.1.0`)**: Former open hole `P01-SCOPE-CHECK` is closed — M1 focuses strictly on single-repository, Day-0 co-evolving documentation and code driven by human-agent dialogue.

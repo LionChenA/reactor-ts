@@ -8,14 +8,14 @@
 ## 1. 概念与演进拓扑总览
 
 ```text
-【前提基座 docs/premises/ · P-01..P-08（保持 phase: exploring）】
+【前提基座 docs/premises/ · P-01..P-08（phase: stone）】
   ├─ 背景与痛点 : P-01 Day-0 人机对话演进背景 ── P-02 四项核心失步与摩擦/雪崩痛点
   ├─ 北极星     : P-03 自然语言编程状态机 Linter（A 对象层 / B 演进层 / C 生命周期层 + 自指同构）
   ├─ 架构与约束 : P-04 极简核心与单向声明原则 ── P-05 Git 无状态 CLI 与冷热分工 ── P-06 Day-0 相伴成长与快慢轨硬边界
   └─ 状态与表示 : P-07（subkind: model）双层状态机、(H_doc,H_code) 双哈希水位线与方案 3 事件边界闭合
                   └──► P-08 四种对应方式、L0-L4 表示谱、单行块级寻址与三处插件扩展点
         │
-        ├──► 【核心技术基石与工程规格 docs/research/ & docs/specs/】
+        ├──► 【核心技术基石与工程规格 docs/research/ & docs/specs/（phase: stone）】
         │      ├─ R-01 Cordis v4 能力边界与 Bun 1.4.2 兼容性实测（phase: stone）
         │      ├─ R-02 插件驱动六边形微内核范式与设计指南（phase: stone）
         │      ├─ R-03 V1.2 极简头、单行边界与 TOON v4.4 契约内化（phase: stone）

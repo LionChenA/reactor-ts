@@ -2,7 +2,7 @@
 reactor: false
 translation_of: "docs/specs/S-01-reactor-core-microkernel.md"
 kind: spec
-phase: exploring
+phase: stone
 ---
 # S-01 · `@reactor/core` 极简微内核架构规格
 
@@ -10,7 +10,7 @@ phase: exploring
 
 > 本规格定义极简微内核的范式选型、输入/输出对称契约（`Snapshot` Input Adapter ⇄ 三阶段纯计算管道 ⇄ `RunResult` + `Renderer`）、门面 API 与异常隔离规则（零接口空洞，术语表见 `docs/GLOSSARY.md`）。 ^s01f10
 > 上游基线：[basis:: [[P-03-rq#^a3f109]]] · [basis:: [[P-04-philosophy#^b4e201]]] · [basis:: [[P-06-constraint#^c6d318]]] · [basis:: [[R-01-cordis-v4-bun-compatibility#^1f7c32]]] · [basis:: [[R-02-plugin-driven-microkernel-paradigm#^2d9a45]]]
-> 因上游前提 `P-03` / `P-04` / `P-06` 尚在 `phase: exploring` 待人类逐条审定，本规格按单调性门禁暂保持 `phase: exploring`，待前提升 `stone` 后一并锁定。
+> 随上游前提 `P-01..P-08` 与 `S-02` 在 `v0.1.0` 发布基线统一升格为 `phase: stone` 冻结。
 
 ## 1. 架构选型、否决项与可逆退路
 

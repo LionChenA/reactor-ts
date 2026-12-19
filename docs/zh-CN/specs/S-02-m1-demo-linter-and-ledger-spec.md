@@ -2,7 +2,7 @@
 reactor: false
 translation_of: "docs/specs/S-02-m1-demo-linter-and-ledger-spec.md"
 kind: spec
-phase: exploring
+phase: stone
 ---
 # S-02 · M1 状态机 Linter 极简头契约、双哈希防漂移账本与 CLI 工程规格
 

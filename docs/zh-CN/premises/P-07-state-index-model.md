@@ -3,7 +3,7 @@ reactor: false
 translation_of: "docs/premises/P-07-state-index-model.md"
 kind: premise
 subkind: model
-phase: exploring
+phase: stone
 ---
 # P-07 · 双层状态机、Index 角色与三类关系的归属
 
@@ -11,7 +11,7 @@ phase: exploring
 
 > **定位**：本前提把 2026-12-12 至 12-13 路线讨论的结论写成可审定的领域模型假设。
 > 它承接 `P-03` 北极星（自然语言编程 Linter 与动态状态机），消解“谁是 State、谁是 Index”的视角冲突。
-> 标注 `[事实]` 的条目有出处，标注 `[假设]` 的条目尚待证伪，全部保持 `phase: exploring`。
+> 标注 `[事实]` 的条目有出处，标注 `[假设]` 的条目记录已作为 `v0.1.0` M1 基线冻结（`phase: stone`）并在 M2–M4 持续接受实证检验的领域模型假设。
 > 只读参考源：前序原型 `agent-reactor` V1.2 文档中的 `Q-09`（`State = Code`、`Index = .md` 评测建模）、`Q-12`（行内类型化双链与 `^block-id`）、`Q-02`（issue 节点）与 `R-09`（Zettelkasten 原子寻址）。
 
 ## 1. 基本模型：双层状态机与对话驱动的状态转移
@@ -99,7 +99,7 @@ phase: exploring
 - **否决由 reactor 自行分析 code ↔ code。**
   编译器已经可靠解决这类关系，重复实现只会扩大核心，违背 `P-04` 的极简核心原则。
 
-## 6. 已审定收口记录（零开放空洞，保持 `exploring` 待统一升 `stone`）
+## 6. 已审定收口记录（零开放空洞，`v0.1.0` 已升格 `phase: stone`）
 
 - **已决（2026-12-13）**：原空洞 `P07-RUNTIME-DEFINITION` 已由人类回答。项目形态是自然语言编程的 Linter，不是编译器式的 runtime，已写入 `P-03` 北极星。
 - **已决（2026-12-13）**：原空洞 `P07-TRANSITION-CLOSURE` 已由人类确认基线方向。采用“相态分流 + 自指分频（方案 C）”与“问题驱动（`issue/todo`）按图索骥求解写回”模型，否决死板单向同步与固定时钟周期（已写入 §4、§5）。

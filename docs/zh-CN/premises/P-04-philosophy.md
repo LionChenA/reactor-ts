@@ -3,7 +3,7 @@ reactor: false
 translation_of: "docs/premises/P-04-philosophy.md"
 kind: premise
 subkind: philosophy
-phase: exploring
+phase: stone
 ---
 # P-04 · 最小原则与分层立场
 

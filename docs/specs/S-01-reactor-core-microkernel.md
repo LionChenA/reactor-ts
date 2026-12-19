@@ -1,7 +1,7 @@
 ---
 reactor: true
 kind: spec
-phase: exploring
+phase: stone
 ---
 # S-01 · `@reactor/core` Minimal Microkernel Architecture Specification
 
@@ -9,7 +9,7 @@ phase: exploring
 
 > Defines the `@reactor/core` paradigm selection, symmetric input/output contracts (`Snapshot` Input Adapter ⇄ three-stage pure pipeline ⇄ `RunResult` + `Renderer`), `Core Façade` API, and fault-isolation invariants (shared glossary in `docs/GLOSSARY.md`). ^s01f10
 > Upstream Basis: [basis:: [[P-03-rq#^a3f109]]] · [basis:: [[P-04-philosophy#^b4e201]]] · [basis:: [[P-06-constraint#^c6d318]]] · [basis:: [[R-01-cordis-v4-bun-compatibility#^1f7c32]]] · [basis:: [[R-02-plugin-driven-microkernel-paradigm#^2d9a45]]]
-> Because upstream premises `P-03 / P-04 / P-06` remain in `phase: exploring` pending batch human promotion, this specification stays in `phase: exploring` under phase monotonicity until promoted to `stone` together.
+> Promoted to `phase: stone` alongside upstream premises `P-01..P-08` and `S-02` for the `v0.1.0` release baseline.
 
 ## 1. Paradigm Selection, Exclusions & Reversible Fallback
 

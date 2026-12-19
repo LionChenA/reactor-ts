@@ -2,7 +2,7 @@
 reactor: true
 kind: premise
 subkind: constraint
-phase: exploring
+phase: stone
 ---
 # P-06 · Hard Boundaries & Stage Constraints
 
