@@ -1,6 +1,14 @@
 {
   "name": "@reactor/core",
   "version": "0.1.0",
+  "private": true,
+  "description": "Platform-free TypeScript microkernel substrate for reactor-ts.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "github:LionChenA/reactor-ts",
+    "directory": "packages/core"
+  },
   "type": "module",
   "exports": { ".": "./src/index.ts" },
   "dependencies": {

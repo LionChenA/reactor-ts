@@ -1,6 +1,17 @@
 {
   "name": "@reactor/builtins",
   "version": "0.1.0",
+  "private": true,
+  "description": "Zero-heavy-dependency built-in plugins and dual-hash ledger services for reactor-ts.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "github:LionChenA/reactor-ts",
+    "directory": "packages/builtins"
+  },
+  "engines": {
+    "bun": ">=1.4.5"
+  },
   "type": "module",
   "exports": { ".": "./src/index.ts" },
   "dependencies": {
