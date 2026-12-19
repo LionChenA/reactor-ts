@@ -13,7 +13,7 @@ Operational protocol for M1 Demo v0.1 (`0.1.0`): the five-command `reactor` CLI,
 - `reactor init [--force]` provisions `reactor.toml`, `.reactor/ledger.toml`, and the Agent `SKILL.md` closure protocol.
 - `reactor status` shows tree waterlines, phase spread, open tasks, 1-hop `stale`, and pending `(Δ,Δ)` review counts.
 - `reactor inspect <uri|uri#^slug-id>` reverse-looks-up inbound and outbound `basis`, `anchors`, and `plans` edges plus sync state. A missing target is a gate failure.
-- `reactor check [--staged|--close] [--probe late-chunking]` runs the deterministic gate. Bare `check` on `worktree` is non-blocking.
+- `reactor check [--staged|--close]` runs the deterministic gate. Bare `check` on `worktree` is non-blocking.
 - `reactor sync <target...|--reviewed>` advances `.reactor/ledger.toml` waterlines for reviewed targets only.
 - Common flags: `--root <dir>`, `--format human|toon|json`.
 - `REACTOR_AGENT=1` defaults output to `--format toon`: TOON v4.4 homogeneous scalar subtables `table[N]{col1,...}:`, `"-"` for empty cells, and fixed 6-column `diagnostics{code,level,at,related,why,hint}` plus `paired_diffs{from,line,to,state,from_before_digest,from_after_digest,to_before_digest,to_after_digest,doc_before,doc_after,code_diff}`.

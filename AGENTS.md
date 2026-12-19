@@ -2,15 +2,15 @@
 
 本仓库为 `reactor-ts`（TypeScript 极简可插拔 `@reactor/core` 与插件体系，CLI 与默认插件以 Bun 为基线）。
 
-- **历史参考**：`/Users/lion/agent-reactor`（`archive/v0-final` 与 `v1.2-demo-freeze`）仅为只读参考，严禁修改原仓或将 V1.2 重型单体假设照搬进本仓核心。
-- **包与目录组织（极轻 Bun Workspaces）**：`packages/core`（`@reactor/core` 纯 TS 零平台 API，唯一 pin `cordis`）、`packages/builtins`（`@reactor/builtins` 轻量零重依赖内置插件）、`packages/cli`（薄壳）；**异构运行时或重依赖插件单列 `packages/<name>`**；课程评测数据集与论文外置，不混入本仓；`docs/` 由本仓自研 `reactor` 自举治理（`reactor: true` + `.reactor/ledger.toml`），`.wayfinder/` 为已归档本地决策追踪器（不写 `reactor: true`）。
+- **历史参考**：前序原型 `agent-reactor`（`archive/v0-final` 与 `v1.2-demo-freeze`）的关键契约已内化入 `docs/research/R-03-v12-light-header-and-toon-contracts.md`，严禁将 V1.2 重型单体假设照搬进本仓核心。
+- **包与目录组织（极轻 Bun Workspaces）**：`packages/core`（`@reactor/core` 纯 TS 零平台 API，唯一 pin `cordis`）、`packages/builtins`（`@reactor/builtins` 轻量零重依赖内置插件）、`packages/cli`（薄壳）；**异构运行时或重依赖插件单列 `packages/<name>`**；外部实验评测数据集外置，不混入本仓；`docs/` 由本仓自研 `reactor` 自举治理（`reactor: true` + `.reactor/ledger.toml`）。
 - **硬护栏**：严禁插件与 CLI 直接 `import "cordis"`；严禁在 `packages/core/src` 引入平台 API；未经当前会话用户明确指令严禁执行 `git commit`。
 
 ## GitHub Workflow
 
 GitHub Issues and pull requests drive task and decision tracking for this repository:
 
-- New tasks and decisions go to GitHub Issues (labels `type:feature` / `type:bug` / `type:design` / `type:chore`); `.wayfinder/` is archived historical context — do not open new tickets there.
+- New tasks and decisions go to GitHub Issues (labels `type:feature` / `type:bug` / `type:design` / `type:chore`).
 - Never push directly to `main`. Branch from `main` as `feat|fix|docs|chore/<issue-id>-<slug>`, open a PR linked to its issue (`Closes #<id>`), wait for green CI, and land changes via squash merge.
 
 <!-- reactor-ts:begin -->

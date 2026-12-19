@@ -13,7 +13,8 @@ import {
 import type { GitTarget } from "@reactor/builtins";
 
 const WORKSPACE_ROOT = resolve(import.meta.dir, "../../..");
-const AGENT_REACTOR_ROOT = "/Users/lion/agent-reactor";
+const AGENT_REACTOR_ROOT = process.env["AGENT_REACTOR_ROOT"] ?? "";
+const HAS_AGENT_REACTOR = AGENT_REACTOR_ROOT !== "" && existsSync(AGENT_REACTOR_ROOT);
 const FREEZE_TAG = "v1.2-demo-freeze";
 
 interface GovernedRun {
@@ -50,7 +51,7 @@ async function runGovernedGraph(root: string, git: boolean, target?: GitTarget):
   }
 }
 
-test.skipIf(!existsSync(AGENT_REACTOR_ROOT))("agent-reactor: fs and git worktree agree on governed URIs, edges, and zero broken links", async () => {
+test.skipIf(!HAS_AGENT_REACTOR)("agent-reactor: fs and git worktree agree on governed URIs, edges, and zero broken links", async () => {
   const fsRun = await runGovernedGraph(AGENT_REACTOR_ROOT, false);
   const gitRun = await runGovernedGraph(AGENT_REACTOR_ROOT, true);
   expect(fsRun.uris.length).toBeGreaterThan(0);
@@ -60,7 +61,7 @@ test.skipIf(!existsSync(AGENT_REACTOR_ROOT))("agent-reactor: fs and git worktree
   expect(gitRun.brokenCount).toBe(0);
 });
 
-test.skipIf(!existsSync(AGENT_REACTOR_ROOT))("agent-reactor: git rev snapshot at the freeze tag closes with 16-hex digests and zero broken links", async () => {
+test.skipIf(!HAS_AGENT_REACTOR)("agent-reactor: git rev snapshot at the freeze tag closes with 16-hex digests and zero broken links", async () => {
   const probe = Bun.spawn(["git", "rev-parse", "--verify", `${FREEZE_TAG}^{commit}`], {
     cwd: AGENT_REACTOR_ROOT,
     stdout: "pipe",
@@ -108,7 +109,7 @@ test("reactor-ts workspace: useM1Preset agrees across git and fs on 16-hex doc d
   expect(gitRun.renderedJson.ok).toBe(true);
 });
 
-test.skipIf(!existsSync(AGENT_REACTOR_ROOT))("agent-reactor: useM1Preset agrees across git and fs with zero in-flight errors", async () => {
+test.skipIf(!HAS_AGENT_REACTOR)("agent-reactor: useM1Preset agrees across git and fs with zero in-flight errors", async () => {
   const [gitRun, fsRun] = await Promise.all([
     runM1WorkspaceSmoke(AGENT_REACTOR_ROOT, "git", true),
     runM1WorkspaceSmoke(AGENT_REACTOR_ROOT, "fs", true),

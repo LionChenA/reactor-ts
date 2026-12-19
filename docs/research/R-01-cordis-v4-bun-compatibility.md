@@ -35,11 +35,14 @@ sources:
 ### 2.2 明确不能做或不采用的边界 `[实测+源码+文档]`
 
 - **排除 `@cordisjs/loader@1.0.0-rc.11` 与服务端 HMR**：该 loader 主路径 `getInternalLoader()` 强依赖 Node `--expose-internals` 与 `node-addon-require-builtin`（需 V8 内部符号），在 Bun 下存在双缺口（`oven-sh/bun#41168`、`#49501` 双确认），HMR 无法工作。本工具为无状态 CLI 快照引擎，**本身也不需要服务端热重载与动态 Loader**，排除属于需求匹配而非妥协。
+
 - **必须封装屏蔽的三处 v4 锋利边缘 `[实测]`**：
   1. 组件体若返回普通对象，Cordis 直接抛 `TypeError: Invalid effect`（服务对象须通过 `provide` 注册，不可直接 `return`）。
   2. `[Service.init]()` 若误写成返回 `async () => {...}` 函数而非 thenable，因 `"then" in asyncFn === false`，会被静默当成同步 teardown、仅在卸载时才执行；异步初始化须返回 Promise/thenable，其 resolve 值再作为 teardown。
   3. `await ctx.use(...)` 底层只等待 `inertia` 稳定而不保证转入 `ACTIVE`（缺依赖饿死的 Fiber 会 `0.00 ms` 立即返回且仍为 `PENDING`）；外层启动函数必须在 `await` 后显式断言全员 `ACTIVE`。
+
 - **双图正交红线**：Cordis 管理的是十级规模的「插件/服务依赖图（Plugin Graph）」；仓库内的 `.md` 与代码文件属于「数据图（Data Graph）」，**绝不可**把文档节点直接注册为 Cordis Fiber。
+
 - **版本漂移风险 `[文档]`**：npm `latest` 标签当前即指向 `4.0.0-rc.14` 且历史上跨主版本存在破坏性变更，必须精确锁死版本 `"4.0.0-rc.14"`（不带 `^`/`~`）。
 
 ## 3. 架构路线对比与选型结论

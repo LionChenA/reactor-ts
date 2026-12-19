@@ -24,11 +24,6 @@ export interface CliArgs {
   readonly close: boolean;
   readonly staged: boolean;
   readonly strict: boolean;
-  readonly probe?: "late-chunking";
-  readonly python?: string;
-  readonly model?: string;
-  readonly orphanBoost?: number;
-  readonly ancestorPenaltyWeight?: number;
   readonly upTo?: "snapshot" | StageName;
 }
 
@@ -43,13 +38,6 @@ function pickOne<T extends string>(v: string, opts: readonly T[], msg: string): 
 }
 const parsePosInt = (raw: string, flag: string): number =>
   !/^\d+$/.test(raw) || Number.parseInt(raw, 10) <= 0 ? cfgErr(`${flag} requires a positive integer`) : Number.parseInt(raw, 10);
-const parseNum = (raw: string, flag: string, posOnly: boolean): number => {
-  const n = Number(raw);
-  if (raw.trim() === "" || !Number.isFinite(n) || (posOnly ? n <= 0 : n < 0 || n > 1)) {
-    cfgErr(posOnly ? `${flag} requires a finite positive number` : `${flag} requires a finite number in [0, 1]`);
-  }
-  return n;
-};
 
 export const CLI_USAGE = [
   "Usage: reactor <command> [options]",
@@ -72,9 +60,7 @@ export function parseCliArgs(argv: readonly string[], env: Readonly<Record<strin
   let help = false, source: "git" | "fs" | undefined, force = false, reviewed = false, target: "worktree" | "staged" | undefined;
   let rev: string | undefined, base: GitTarget | undefined, history: number | undefined;
   let mode: "frontmatter" | "glob" | "either" | undefined, noWhitelist = false, includeState = true;
-  let close = false, staged = false, strict = false, probe: "late-chunking" | undefined;
-  let python: string | undefined, model: string | undefined, orphanBoost: number | undefined;
-  let ancestorPenaltyWeight: number | undefined, upTo: "snapshot" | StageName | undefined;
+  let close = false, staged = false, strict = false, upTo: "snapshot" | StageName | undefined;
   const targets: string[] = [], globs: string[] = [], docExts: string[] = [];
   const next = (flag: string): string => { const v = argv[i]; if (v === undefined) return cfgErr(`${flag} requires a value argument`); i += 1; return v; };
   const needCheck = (flag: string): void => { if (command !== "check") cfgErr(`${flag} is only valid with check`); };
@@ -110,11 +96,6 @@ export function parseCliArgs(argv: readonly string[], env: Readonly<Record<strin
       case "--close": needCheck("--close"); close = true; break;
       case "--staged": needCheck("--staged"); staged = true; break;
       case "--strict": needCheck("--strict"); strict = true; break;
-      case "--probe": { needCheck("--probe"); const v = next("--probe"); probe = pickOne(v, ["late-chunking"] as const, `unknown probe: ${v} (supported: late-chunking)`); break; }
-      case "--python": needCheck("--python"); python = next("--python"); break;
-      case "--model": needCheck("--model"); model = next("--model"); break;
-      case "--orphan-boost": needCheck("--orphan-boost"); orphanBoost = parseNum(next("--orphan-boost"), "--orphan-boost", true); break;
-      case "--ancestor-penalty": needCheck("--ancestor-penalty"); ancestorPenaltyWeight = parseNum(next("--ancestor-penalty"), "--ancestor-penalty", false); break;
       case "--up-to": needCheck("--up-to"); upTo = pickOne(next("--up-to"), STAGES, "--up-to requires snapshot|filter|extract|analyze"); break;
       default: cfgErr(`unknown flag: ${tok}`);
     }
@@ -128,16 +109,11 @@ export function parseCliArgs(argv: readonly string[], env: Readonly<Record<strin
       }
     }
     if (rev !== undefined && (target !== undefined || staged)) cfgErr("--rev and --target/--staged are mutually exclusive");
-    for (const [f, v] of [["--python", python], ["--model", model], ["--orphan-boost", orphanBoost], ["--ancestor-penalty", ancestorPenaltyWeight]] as const) {
-      if (v !== undefined && probe === undefined) cfgErr(`${f} requires --probe late-chunking`);
-    }
   }
   return {
     command, help, root, format, ...(source !== undefined ? { source } : {}), force, targets, reviewed,
     ...(target !== undefined ? { target } : {}), ...(rev !== undefined ? { rev } : {}), ...(base !== undefined ? { base } : {}),
     ...(history !== undefined ? { history } : {}), ...(mode !== undefined ? { mode } : {}), globs, noWhitelist, includeState,
-    docExts, close, staged, strict, ...(probe !== undefined ? { probe } : {}), ...(python !== undefined ? { python } : {}),
-    ...(model !== undefined ? { model } : {}), ...(orphanBoost !== undefined ? { orphanBoost } : {}),
-    ...(ancestorPenaltyWeight !== undefined ? { ancestorPenaltyWeight } : {}), ...(upTo !== undefined ? { upTo } : {}),
+    docExts, close, staged, strict, ...(upTo !== undefined ? { upTo } : {}),
   };
 }

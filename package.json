@@ -6,7 +6,7 @@
     "packages/*"
   ],
   "scripts": {
-    "typecheck": "tsc -p packages/core/tsconfig.json --noEmit && tsc -p packages/builtins/tsconfig.json --noEmit && tsc -p packages/probe-late-chunking/tsconfig.json --noEmit && tsc -p packages/cli/tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "typecheck": "tsc -p packages/core/tsconfig.json --noEmit && tsc -p packages/builtins/tsconfig.json --noEmit && tsc -p packages/cli/tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "bun test",
     "build:cli": "bun build packages/cli/src/index.ts --compile --outfile dist/reactor",
     "check:reactor": "bun packages/cli/src/index.ts check --close"

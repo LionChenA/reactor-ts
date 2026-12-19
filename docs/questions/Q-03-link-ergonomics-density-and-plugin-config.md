@@ -22,7 +22,7 @@ phase: exploring
 
 ### 1.3 插件化微内核架构下的去中心化配置模式（Decentralized Plugin Configuration）
 - **集中式配置模式（Centralized Configuration Schema）对开闭原则（Open-Closed Principle, OCP）的违背**：代码架构已遵循 Cordis “一切皆插件（Everything is a Plugin）”原则（`@reactor/core` 零配置耦合，各插件通过独立类型参数接收配置），但 `reactor.toml` 当前仍由 `service-doc` 集中解析固定顶层表（`[workspace] / [vocab] / [relations] / [cohesion]`）。
-- **具体局限**：① `[workspace]` 的 `doc_extensions / ignore_dirs` 绑定、`target / dist` 忽略对齐及 `[vocab].kinds / subkinds` 非空校验已于 PR #11 修复并闭环；② **尚未解决**：独立分包插件（如 `@reactor/probe-late-chunking` 及后续扩展插件）仍无法在 `reactor.toml` 中按插件命名空间（Plugin Namespace）声明独立配置模式与启停开关，CLI 参数层与可选插件仍有硬编码耦合。
+- **具体局限**：① `[workspace]` 的 `doc_extensions / ignore_dirs` 绑定、`target / dist` 忽略对齐及 `[vocab].kinds / subkinds` 非空校验已于 PR #11 修复并闭环；② **尚未解决**：实验性重插件 `@reactor/probe-late-chunking` 及其 CLI `--probe` 参数已先行剥离至独立分支 `feat/probe-late-chunking`（不纳入 `v0.1.0` 主线发布），后续扩展插件如何在 `reactor.toml` 中按插件命名空间（Plugin Namespace）声明独立配置模式与启停开关仍待设计。
 
 ### 1.4 M1 代码白盒审查记录的实现缺陷（已修复：PR #11 + M1 收尾补丁）
 1. **符号级锚点（Symbol Anchor）在差异对比视图中丢失行号区间（已于 PR #11 修复）**：`service-ledger.ts` 与 `paired-diff.ts` 已接通 `#symbol` 起止行区间用于 Git Diff 过滤与回退切片，独立 `symbol-range.ts` 已跨行维护模板字面量、嵌套 `${...}` 与正则字面量词法状态。

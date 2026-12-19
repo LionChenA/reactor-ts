@@ -14,7 +14,7 @@ phase: exploring
 ## 1. 已锁定的架构与范围前提
 
 - **唯一内核基线**：冻结 `@reactor/core`（`S-01` 基于 `cordis@4.0.0-rc.14` 的薄门面、不可变 `Snapshot` 与 `filter → extract → analyze` 三阶段只读管道），一切新能力均以插件与管道外 CLI/Harness 适配实现。
-- **Day-0 相伴成长边界**：聚焦从 Day 0 引入 reactor、文档与代码相伴成长的单 Git 仓库闭环；存量成熟老仓冷启动、跨仓联邦及已结项的 ISA407 课程切片均不混入主线。
+- **Day-0 相伴成长边界**：聚焦从 Day 0 引入 reactor、文档与代码相伴成长的单 Git 仓库闭环；存量成熟老仓冷启动与跨仓联邦均不混入主线。
 - **快慢轨硬隔离**：M1 核心闭环 100% 运行于确定性快轨（零模型、零网络、`<1s`）；慢轨 NLP 代谢探头与 `Lean` 等高阶形式化能力置于后续阶段插件按需叠加。
 
 ## 2. M1 Demo 最小可用闭环（状态机 Linter 快轨 MVP）
@@ -47,6 +47,24 @@ phase: exploring
 | **M2 · 低摩擦辅助与代码外壳** | 消解打标/重构摩擦与代码重构噪音 | ① 管道外写辅助：自动补写 `^slug-id`、文件拆分/重命名按 `^slug-id` 自动重写引用（`relink`）；② 代码导出符号签名提取插件（`Q-01`） | 文档拆分重命名零手工修链；纯内部私有函数重构对 `code → doc` 零误报 |
 | **M3 · 图谱语义与拓扑代谢** | `doc ↔ doc` 慢轨组织治理 | 挂载 `probe-late-chunking` 与结构熵指标至时机 3b 代谢视图（`radar / garden`）：局部密度自适应图门控（`Q-01`）、跨文档近重复检测与孤岛桥接推荐 | 数十篇演化文档网上低误报检出未连边语义挤占与结构孤岛，且恒为 `exit 0` |
 | **M4 · 规则算子引擎与高阶形式化** | 声明式规则复用与 `Lean` 等顶层结晶 | ① 承接 V1.2 `D-06` 的声明式 `Rule` 算子插件（`signature_cutoff`、`bounded_cascade` 等）；② **高阶核心特性**：引入 `Lean` 等工具做元规则无死锁证明 + 高相态对象核心状态机不变量异步验真与反例自然语言回投（`Q-02`） | 规则集具备机器可验的无死锁与有界阻断担保；核心状态机模块跑通 `doc ↔ formal ↔ code` 三阶复述 |
+
+### 3.1 Core × 内建插件 × 外置插件现役构成与 M1–M4 落位计划表
+
+> **分包铁律**：轻量纯 TS 能力入 `@reactor/builtins`；重依赖、外部语言解析器或异构运行时（Python/编译器/证明器）单列 `packages/<name>`；实验评测脚本不进生产管道；`@reactor/core` 零平台 API、零业务逻辑且严禁插件直连 `cordis`。
+
+| 层级 / 阶段 | 包与路径 | 构成单元 / 计划能力与边界理由 | 当前状态 / 落位 |
+| :--- | :--- | :--- | :--- |
+| **Core 微内核** | `@reactor/core` (`packages/core`) | `0` 插件；仅含 4 原语（`Node/Location/Edge/Diagnostic`）、`Snapshot/RunInput/RunResult`、`createReactor/definePlugin` 与三阶段管道（唯一依赖 `cordis@4.0.0-rc.14`） | **M1 已冻结**（M1–M4 零改动） |
+| **M1 内建插件** | `@reactor/builtins` (`packages/builtins`) | `useM1Preset` 装配 **10 个活跃插件**：`input-{fs,git}`、`service-{doc,graph,ledger}`、`filter-whitelist`、`extract-{relations,code-todos}`、`analyze-closure`、`render-m1`（另有 `paired-diff` 等共享辅助模块） | **M1 现役运行中** |
+| **M1 内建遗留** | `@reactor/builtins` (`packages/builtins`) | 未挂载进 `useM1Preset` 的 **2 个过渡插件**：`extract-doc-links`（暂留仅供早期提取链路单测兼容）与 `render-basic` | **过渡留存**（旧 V0 锚点/新鲜度 2 插件已删除） |
+| **实验外置分支** | `@reactor/probe-late-chunking` (`feat/probe-late-chunking`) | 慢轨语义探头原型（注入 `Services.graph`，Python sidecar）；**暂留独立分支、不纳入 `v0.1.0` 主线提交**，使主线保持 100% 纯 TS 零模型基线 | **分支留存**（待 M2/M3 插件命名空间配置就绪后再行接入） |
+| **M1 薄壳 CLI** | `@reactor/cli` (`packages/cli`) | `init / status / inspect / check / sync` 5 命令 + 内部临时装配 `cli-inspector`（映射退出码 `0/1/2/3`） | **M1 已全局可用** |
+| **M2 配置与写辅助** | `@reactor/builtins` + `@reactor/cli` | `[plugins.<name>]` 去中心化配置、`^slug-id` 补全与 `relink`（纯 TS + Bun 原生文件操作，零重依赖） | **计划（`I-01` M2 / `Q-03`）** |
+| **M2 双层语义图** | `@reactor/builtins` (`extract-relations` / `service-graph`) | 消费既有 `Edge.meta` 区分 `G_contract` 与 `G_ref`，**绝不扩张 Core 四原语** | **计划（`#5` / `Q-01`）** |
+| **M2 代码契约外壳** | `@reactor/builtins` 或外置 `packages/ast-contract` | 导出符号/接口 AST 变更过滤（`signature_cutoff`）；若引入 TS Compiler API / Tree-sitter / 多语言解析器须独立外置（推荐） | **计划（`#5` / `Q-01` / `Q-02`）** |
+| **Infra 实证与运维** | `@reactor/builtins` + 外围脚本 | 多分支 `ledger.toml` 恢复入 `builtins`/CLI；Git-Replay 图度量评测与 `reactor doctor` 隔离在核心管道之外 | **计划（`#10`）** |
+| **M3 慢轨图谱代谢** | 外置 `@reactor/probe-late-chunking` + CLI | `#4` Z-Score 凸融合 + 局部密度门控 + Python `pyproject.toml / uv.lock` 锁定，接入 `radar / garden`（恒 `exit 0`） | **计划（`#4` / `I-01` M3 / `Q-01` / `#10`）** |
+| **M4 规则与形式化** | `@reactor/builtins` + 外置 `packages/formal-lean` | 声明式 `Rule` 算子引擎（`analyze-rules`）入 `builtins`；`Lean 4` / 模型检验器冷路径无死锁证明与高相态 `doc ↔ formal ↔ code` 异步验真必须外置 | **计划（`I-01` M4 / `Q-02`）** |
 
 ## 4. 已拍板边界决议（2026-12-13 收口，零开放空洞）
 

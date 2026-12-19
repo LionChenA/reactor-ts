@@ -204,18 +204,13 @@ test("E2E-6a: 30-doc 60-edge offline check finishes <1s and exit codes 1/2/3 hol
   expect((await runCli(["status", "--source", "git", "--root", plainTmp])).exitCode).toBe(3);
 });
 
-test("E2E-6b: probe fallback exits 0, init SKILL.md matches shipped skill, and compiled binary status exits 0", async () => {
+test("E2E-6b: init SKILL.md matches shipped skill, and compiled binary status exits 0", async () => {
   const docB = "---\nreactor: true\nphase: lattice\n---\nSibling governed contract note.\n";
   const root = await makeGitFixture({ "docs/spec.md": SPEC_AUTH_V1, "docs/other.md": docB, "src/auth.ts": AUTH_CODE_V1 });
   expect((await runCli(["init", "--root", root])).exitCode).toBe(0);
   expect(readFileSync(join(root, ".reactor", "SKILL.md"), "utf8")).toBe(
     readFileSync(join(REPO_ROOT, "skills", "reactor-ts", "SKILL.md"), "utf8"),
   );
-  const probeRun = await runCli([
-    "check", "--root", root, "--probe", "late-chunking", "--python", "/nonexistent/python", "--strict", "--format", "json",
-  ]);
-  expect(probeRun.exitCode).toBe(0);
-  expect(objArray(parseJsonObj(probeRun.stdout)["diagnostics"]).some((d) => d["code"] === "late-chunking/unavailable")).toBe(true);
 
   const binDir = trackTempDir("reactor-bin-");
   const binPath = join(binDir, "reactor");

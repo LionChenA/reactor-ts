@@ -3,15 +3,15 @@ reactor: true
 kind: research
 phase: stone
 observed_at: "2026-12-14"
-method: "直读核验 /Users/lion/agent-reactor/docs/ 下 V1.2 冻结决策（D-03/D-06/D-07）与研究/问题记录（Q-09/Q-12/R-09），并对照本仓 S-01/S-02/Q-02 边界"
+method: "核验前序原型 agent-reactor（v1.2-demo-freeze）的冻结决策（D-03/D-06/D-07）与研究/问题记录（Q-09/Q-12/R-09），并对照本仓 S-01/S-02/Q-02 边界"
 scope: "内化 V1.2 双模 CLI 与 TOON v4.4 编码、极简头与单行 ^slug-id 边界、算子与微内核解耦边界，以及类型化链接健康背景，为 M1 后续实现提供只读契约"
 sources:
-  - "https://github.com/lion/agent-reactor/blob/v1.2-demo-freeze/docs/decisions/D-03-dual-mode-cli-and-toon.md"
-  - "https://github.com/lion/agent-reactor/blob/v1.2-demo-freeze/docs/decisions/D-06-merkle-graph-and-formal-slot.md"
-  - "https://github.com/lion/agent-reactor/blob/v1.2-demo-freeze/docs/decisions/D-07-contextual-embedding-namespace-and-default-solid-prose.md"
-  - "https://github.com/lion/agent-reactor/blob/v1.2-demo-freeze/docs/questions/Q-09-authentic-eval-and-metrics.md"
-  - "https://github.com/lion/agent-reactor/blob/v1.2-demo-freeze/docs/questions/Q-12-obsidian-native-line-graph-and-external-state.md"
-  - "https://github.com/lion/agent-reactor/blob/v1.2-demo-freeze/docs/research/R-09-zettelkasten-origin-and-digital-evolution.md"
+  - "agent-reactor@v1.2-demo-freeze:docs/decisions/D-03-dual-mode-cli-and-toon.md"
+  - "agent-reactor@v1.2-demo-freeze:docs/decisions/D-06-merkle-graph-and-formal-slot.md"
+  - "agent-reactor@v1.2-demo-freeze:docs/decisions/D-07-contextual-embedding-namespace-and-default-solid-prose.md"
+  - "agent-reactor@v1.2-demo-freeze:docs/questions/Q-09-authentic-eval-and-metrics.md"
+  - "agent-reactor@v1.2-demo-freeze:docs/questions/Q-12-obsidian-native-line-graph-and-external-state.md"
+  - "agent-reactor@v1.2-demo-freeze:docs/research/R-09-zettelkasten-origin-and-digital-evolution.md"
 ---
 # R-03 · V1.2 极简头、单行边界与 TOON v4.4 契约内化
 

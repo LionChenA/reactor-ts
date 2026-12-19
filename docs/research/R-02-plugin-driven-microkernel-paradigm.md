@@ -23,17 +23,20 @@ sources:
 
 | 来源 | 核心概念与机制 | 对 `reactor-ts` 的直接指导 |
 | :--- | :--- | :--- |
-| **Mark Richards**, *Microkernel Architecture*（*Software Architecture Patterns* Ch. 4 / *Fundamentals of Software Architecture* Ch. 12） | 系统劈为极薄 **Core System**（仅承载最小主流程协调与共享契约）与高度解耦的 **Plug-in Components**。 | 核心不背业务规则；所有领域功能、规则、渲染与策略平等挂接在核心之外。 |
-| **Erich Gamma & Kent Beck**, *Contributing to Eclipse*；Eclipse 官方 *Plug-in Architecture* | **Everything is a Contribution（一切皆贡献）**；通过 **Extension-Point Contract（扩展点契约，插座/插线板隐喻）**明确宿主与扩展方双向义务，并对回调对象实施 **Lazy Activation（惰性激活）**。 | 连图索引、指纹账本与显式白名单也不享内核特权；插件挂载期仅做微秒级接线，重 I/O 推迟到阶段调用时执行。 |
-| **Koishi 官方指南**, *可逆的插件系统* & *服务与依赖* | 区分**逻辑 / 时间 / 空间**三维可组合性；Context 即“插座”、副作用即“插头”；服务通过 TypeScript **Declaration Merging** 提供强类型访问，且 `Service` 方法内 `this.ctx` 指向调用方上下文以自动回收调用副作用；**严禁用 `if (ctx.svc)` 临时探测替代声明式 `inject`**。 | 明确“仅靠框架本身无法在语言层防死全局变量绕过”，必须以工程纪律强制一切副作用走 `ctx.effect()`、一切依赖走显式 `inject`；纯类型引用使用 `import {}` 避免引入运行期强耦合。 |
-| **Koishi 官方 Agent 指南**, `cordis-v3-plugin-dev/SKILL.md` | 给出覆盖结构、服务依赖、可逆生命周期与资源管理的完整插件审计清单（**注意**：该文面向 v3 `ctx.plugin()`，落到本项目 `cordis@4.0.0-rc.14` 须改用 `ctx.use()` 并避开 `R-01` 实测的三处 v4 边缘）。 | 直接复用其生命周期与资源泄漏自检条目作为本项目插件 Review 基准。 |
-| **Shi, Zhang & Cui**, *Spatiotemporal Composability*（`arXiv:2608.25512`，**preprint，未经同行评审**） | 形式化给出可逆回收、空间依赖保序与无环合流性条件，并诚实指出**隐式共享状态独立性**与**已发副作用的语义补偿**超出纯确定性容器证明边界。 | 揭示“确定性插件容器 + 语义 Linter 插件”分层互补的理论依据。 |
+| **Mark Richards**, *Microkernel Architecture*（*Software Architecture Patterns* Ch. 4 / *Fundamentals of Software Architecture* Ch. 12） | 系统劈为极薄 **Core System**（仅承载最小主流程协调与共享契约）与高度解耦的 **Plug-in Components** | 核心不背业务规则；所有领域功能、规则、渲染与策略平等挂接在核心之外 |
+| **Erich Gamma & Kent Beck**, *Contributing to Eclipse*；Eclipse 官方 *Plug-in Architecture* | **Everything is a Contribution（一切皆贡献）**；通过 **Extension-Point Contract（扩展点契约，插座/插线板隐喻）**明确宿主与扩展方双向义务，并对回调对象实施 **Lazy Activation（惰性激活）** | 连图索引、指纹账本与显式白名单也不享内核特权；插件挂载期仅做微秒级接线，重 I/O 推迟到阶段调用时执行 |
+| **Koishi 官方指南**, *可逆的插件系统* & *服务与依赖* | 区分**逻辑 / 时间 / 空间**三维可组合性；Context 即“插座”、副作用即“插头”；服务通过 TypeScript **Declaration Merging** 提供强类型访问，且 `Service` 方法内 `this.ctx` 指向调用方上下文以自动回收调用副作用；**严禁用 `if (ctx.svc)` 临时探测替代声明式 `inject`** | 明确“仅靠框架本身无法在语言层防死全局变量绕过”，必须以工程纪律强制一切副作用走 `ctx.effect()`、一切依赖走显式 `inject`；纯类型引用使用 `import {}` 避免引入运行期强耦合 |
+| **Koishi 官方 Agent 指南**, `cordis-v3-plugin-dev/SKILL.md` | 给出覆盖结构、服务依赖、可逆生命周期与资源管理的完整插件审计清单（**注意**：该文面向 v3 `ctx.plugin()`，落到本项目 `cordis@4.0.0-rc.14` 须改用 `ctx.use()` 并避开 `R-01` 实测的三处 v4 边缘） | 直接复用其生命周期与资源泄漏自检条目作为本项目插件 Review 基准 |
+| **Shi, Zhang & Cui**, *Spatiotemporal Composability*（`arXiv:2608.25512`，**preprint，未经同行评审**） | 形式化给出可逆回收、空间依赖保序与无环合流性条件，并诚实指出**隐式共享状态独立性**与**已发副作用的语义补偿**超出纯确定性容器证明边界 | 揭示“确定性插件容器 + 语义 Linter 插件”分层互补的理论依据 |
 
 ## 2. 全插件化范式的 4 大反模式与防线
 
 1. **核心膨胀（Core Bloat）**：一旦为了省事把某种特定文档语法、阶段本体或退出码逻辑写进底板，微内核就会退化回重单体。**防线**：只有至少两个独立插件必须借助它互通的纯数据类型才允许进入底板。
+
 2. **过度切碎与依赖蛛网（Plugin Sprawl）**：把十几行内部辅助逻辑也拆成独立插件，导致启动链路晦涩难查。**防线**：按正交能力边界拆插件，禁止业务插件之间直接 `import` 内部实现（只靠底板数据原语或显式 `Service` 接口协作）。
+
 3. **事件泥潭（Event Spaghetti）**：插件间靠全局无序广播事件互相触发，导致同一命令的执行顺序不可预测。**防线**：控制流由核心定义清晰有序的**阶段插座（Stage Slots）**驱动，服务调用走显式 `inject`。
+
 4. **不可逆泄漏（Effect Leak）**：绕过 `ctx` 写入模块全局变量、启动未登记清理的子进程或句柄，破坏隔离域与多次运行的路径无关性。**防线**：所有外部资源与回调注册必须成对登记可逆清理器，并接受重复加载/卸载验证。
 
 ## 3. `Core` 与 `Plugin` 的分层设计指引
