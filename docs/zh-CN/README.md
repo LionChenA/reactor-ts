@@ -19,6 +19,7 @@
         │      ├─ R-01 Cordis v4 能力边界与 Bun 1.4.2 兼容性实测（phase: stone）
         │      ├─ R-02 插件驱动六边形微内核范式与设计指南（phase: stone）
         │      ├─ R-03 V1.2 极简头、单行边界与 TOON v4.4 契约内化（phase: stone）
+        │      ├─ R-04 前代 agent-reactor 迁移清点、Core/内建/外置落位表与发布审计结论（phase: stone）
         │      ├─ S-01 @reactor/core 极简微内核架构规格（4 纯数据原语 + 对称三阶段只读管道，已锚定 core/*）
         │      ├─ S-02 M1 极简头契约、双哈希防并发漂移账本、单行块引用与五命令 CLI 规格（已锚定 builtins/* & cli/*）
         │      └─ GLOSSARY.md 核心术语表与上层状态机零膨胀映射（非受控速查表）
@@ -50,6 +51,7 @@
 - [`R-01-cordis-v4-bun-compatibility.md`](./research/R-01-cordis-v4-bun-compatibility.md)：`cordis@4.0.0-rc.14` 边界、三处异步锋利边缘与 Bun 单二进制兼容性实证。
 - [`R-02-plugin-driven-microkernel-paradigm.md`](./research/R-02-plugin-driven-microkernel-paradigm.md)：Service / Stage / Preset 插件开发范式与依赖防火墙纪律。
 - [`R-03-v12-light-header-and-toon-contracts.md`](./research/R-03-v12-light-header-and-toon-contracts.md)：V1.2 双模 CLI 与 TOON v4.4 同构标量表编码、极简头与单行块边界内化。
+- [`R-04-legacy-agent-reactor-migration-inventory.md`](./research/R-04-legacy-agent-reactor-migration-inventory.md)：前代 `agent-reactor`（`D-00..D-07`、`R-01..R-11`）全量迁移清点、Core/内建/外置落位表与 `v0.1.0` 发布审计结论。
 - [`S-01-reactor-core-microkernel.md`](./specs/S-01-reactor-core-microkernel.md)：`@reactor/core` 冻结架构契约（`Node / Location / Edge / Diagnostic` 四原语、`Snapshot / RunInput / RunResult` 对称管道）。
 - [`S-02-m1-demo-linter-and-ledger-spec.md`](./specs/S-02-m1-demo-linter-and-ledger-spec.md)：M1 已落地工程规格（极简头文件、`.reactor/ledger.toml` 四象限与成对 Diff + Subagent 审校防线、单行块哈希及五命令 CLI）。
 - [`GLOSSARY.md`](./GLOSSARY.md)：微内核词汇表及 `P-01..P-08` 上层概念向四原语的映射速查（非受控辅助文档）。

@@ -19,6 +19,7 @@
         │      ├─ R-01 Cordis v4 capability bounds & Bun 1.4.2 compatibility benchmarks (phase: stone)
         │      ├─ R-02 Plugin-driven microkernel paradigm & Core/Plugin design guide (phase: stone)
         │      ├─ R-03 Internalized V1.2 light frontmatter, single-line block & TOON v4.4 contracts (phase: stone)
+        │      ├─ R-04 Legacy agent-reactor migration inventory, Core/Builtins/External placement & audit conclusions (phase: stone)
         │      ├─ S-01 @reactor/core microkernel spec (4 pure primitives + symmetric 3-stage pipeline, anchors core/*)
         │      ├─ S-02 M1 light frontmatter, dual-hash ledger, single-line block citation & 5-command CLI (anchors builtins/* & cli/*)
         │      └─ GLOSSARY.md Core vocabulary & zero-bloat premise mapping (ungoverned reference)
@@ -50,6 +51,7 @@
 - [`R-01-cordis-v4-bun-compatibility.md`](./research/R-01-cordis-v4-bun-compatibility.md): `cordis@4.0.0-rc.14` runtime footprint, three v4 sharp edges, and Bun single-file compilation benchmarks.
 - [`R-02-plugin-driven-microkernel-paradigm.md`](./research/R-02-plugin-driven-microkernel-paradigm.md): Service / Stage / Preset plugin roles, anti-patterns, and dependency-firewall discipline.
 - [`R-03-v12-light-header-and-toon-contracts.md`](./research/R-03-v12-light-header-and-toon-contracts.md): Internalized V1.2 dual-mode CLI, TOON v4.4 homogeneous scalar tables, light frontmatter, and single-line digest contracts.
+- [`R-04-legacy-agent-reactor-migration-inventory.md`](./research/R-04-legacy-agent-reactor-migration-inventory.md): Full migration inventory of legacy `agent-reactor` (`D-00..D-07`, `R-01..R-11`), Core/Builtins/External placement table, and `v0.1.0` audit conclusions.
 - [`S-01-reactor-core-microkernel.md`](./specs/S-01-reactor-core-microkernel.md): Frozen `@reactor/core` architecture contract (`Node / Location / Edge / Diagnostic` primitives and `Snapshot / RunInput / RunResult` pipeline).
 - [`S-02-m1-demo-linter-and-ledger-spec.md`](./specs/S-02-m1-demo-linter-and-ledger-spec.md): Implemented M1 engineering specification (light frontmatter, `.reactor/ledger.toml` four-quadrant engine, Paired Anchor Diff + Subagent audit, and 5-command CLI).
 - [`GLOSSARY.md`](./GLOSSARY.md): Microkernel shared vocabulary and mapping from `P-01..P-08` concepts to the four core primitives.
